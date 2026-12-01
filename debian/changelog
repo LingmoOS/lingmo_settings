@@ -1,3 +1,14 @@
+lingmo-settings (5.1.3+lingmo5u1) unstable; urgency=medium
+
+  * Back and forward are one plate now, as the window's three controls are.
+    They were two HeaderButtons in a row, each given setPlateAlphas() by hand
+    to imitate a shared plate — the numbers copied from FishUI's
+    NavigationButtons, whose class the SDK ships and this window never called.
+    The pair is one item in the header's row: two squares wide, still centred
+    on the page title's capitals.
+
+ -- Lingmo OS Team <team@lingmo.org>  Tue, 01 Dec 2026 12:22:00 +0800
+
 lingmo-settings (5.1.2+lingmo5u1) unstable; urgency=medium
 
   * Desktop & Dock: add taskbar size, background opacity, background blur and
