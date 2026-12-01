@@ -1,3 +1,13 @@
+lingmo-settings (5.1.5+lingmo5u1) unstable; urgency=medium
+
+  * Desktop & Dock gains a Taskbar icon size slider, shown with the other
+    taskbar options while efficient mode is active. It writes
+    Dock/TaskbarIconSize through org.lingmo.Dock (24 to 48 px, 32 by default),
+    the taskbar's own size, separate from the floating dock's.
+
+ -- Lingmo OS Team <team@lingmo.org>  Tue, 01 Dec 2026 14:42:00 +0800
+
+
 lingmo-settings (5.1.4+lingmo5u1) unstable; urgency=medium
 
   * The light band between the search field and the first category had nothing
