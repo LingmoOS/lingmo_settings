@@ -55,3 +55,6 @@ build/*
 .vscode/
 
 /build-ui-review/
+
+# Debian packaging build directory (CMake)
+/obj-x86_64-linux-gnu/
