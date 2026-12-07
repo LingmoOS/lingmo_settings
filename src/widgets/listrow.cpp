@@ -347,21 +347,20 @@ bool ListRow::keyPress(const KeyEvent& event)
     return false;
 }
 
-void setTrailingSwitchPadding(Switch* toggle)
-{
-    toggle->setPadding({8, 0, 0, 0});
-}
-
 SwitchRow::SwitchRow(std::string text)
     : ListRow(std::move(text))
 {
     setInteractive(false);
-    m_switch = addContent<Switch>();
-    setTrailingSwitchPadding(m_switch);
+    m_switch = addContent<CssSwitch>(cssTheme());
     m_switch->onToggled = [this](bool checked) {
         if (onToggled)
             onToggled(checked);
     };
+}
+
+void SwitchRow::setIcon(std::string name, std::string checkedName)
+{
+    m_switch->setIcon(std::move(name), std::move(checkedName));
 }
 
 void SwitchRow::setChecked(bool checked)

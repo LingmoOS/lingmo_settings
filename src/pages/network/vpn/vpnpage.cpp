@@ -52,8 +52,7 @@ public:
         m_detail->setLayoutHints({.fillWidth = true});
         m_busy = addContent<BusyIndicator>();
         m_busy->setLayoutHints({.preferredWidth = 18, .preferredHeight = 18});
-        m_switch = addContent<Switch>();
-        setTrailingSwitchPadding(m_switch);
+        m_switch = addContent<CssSwitch>(cssTheme());
         m_switch->onToggled = [this](bool checked) {
             if (onSwitched)
                 onSwitched(checked);
@@ -116,7 +115,7 @@ private:
     Label* m_detail;
     bool m_problem = false;
     BusyIndicator* m_busy;
-    Switch* m_switch;
+    CssSwitch* m_switch;
     IconButton* m_info;
 };
 

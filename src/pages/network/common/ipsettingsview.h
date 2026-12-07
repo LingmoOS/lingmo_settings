@@ -21,8 +21,11 @@ namespace Lingmo::ui {
 class ComboBox;
 class DialogButton;
 class Label;
-class Switch;
 class TextField;
+}
+
+namespace settings {
+class CssSwitch;
 }
 
 namespace settings::network {
@@ -79,7 +82,7 @@ private:
     Lingmo::ui::RowLayout* m_ipv6GatewayRow;
     Lingmo::ui::TextField* m_ipv6Gateway;
     Lingmo::ui::RowLayout* m_automaticDnsRow;
-    Lingmo::ui::Switch* m_automaticDns;
+    CssSwitch* m_automaticDns;
     Lingmo::ui::TextField* m_dns;
     Lingmo::ui::Label* m_message;
     bool m_problem = false;

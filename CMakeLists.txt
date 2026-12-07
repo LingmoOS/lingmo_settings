@@ -16,6 +16,18 @@ include(GNUInstallDirs)
 include(CTest)
 
 find_package(LingmoSDK REQUIRED)
+find_package(LingmoGraphics REQUIRED)
+
+# The CSS reference controls read BeerCSS tokens from lingmo-graphics' theme;
+# point the build at the installed copy.
+set(LINGMO_GRAPHICS_THEME "" CACHE FILEPATH "material-you.css used by the CSS controls")
+if(NOT LINGMO_GRAPHICS_THEME)
+    find_file(LINGMO_GRAPHICS_THEME material-you.css
+        PATHS ${CMAKE_INSTALL_FULL_DATADIR}/lingmo-graphics/themes
+              /usr/share/lingmo-graphics/themes
+              /usr/local/share/lingmo-graphics/themes
+        NO_DEFAULT_PATH)
+endif()
 
 # Where the pictures are looked up; a scratch build that is never installed
 # can point it at src/ instead.
@@ -41,6 +53,7 @@ endforeach()
 add_library(settings-ui OBJECT
     src/widgets/card.cpp
     src/widgets/colors.cpp
+    src/widgets/cssswitch.cpp
     src/widgets/formdialog.cpp
     src/widgets/iconbutton.cpp
     src/widgets/imageselectionitem.cpp
@@ -63,7 +76,10 @@ add_library(settings-ui OBJECT
 )
 target_include_directories(settings-ui PUBLIC src)
 target_compile_definitions(settings-ui PUBLIC SETTINGS_DATA_DIR="${SETTINGS_DATA_DIR}")
-target_link_libraries(settings-ui PUBLIC Lingmo::SDK)
+if(LINGMO_GRAPHICS_THEME AND NOT LINGMO_GRAPHICS_THEME MATCHES "-NOTFOUND$")
+    target_compile_definitions(settings-ui PRIVATE LINGMO_SETTINGS_THEME="${LINGMO_GRAPHICS_THEME}")
+endif()
+target_link_libraries(settings-ui PUBLIC Lingmo::SDK Lingmo::GraphicsReference)
 
 # A page's own dependencies: src/pages/<page>/page.cmake finds and links
 # them to settings-ui.
