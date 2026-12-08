@@ -1,3 +1,10 @@
+lingmo-settings (5.2.2+lingmo5u1) unstable; urgency=medium
+
+  * Built and run against SDK 5.5.1, whose View and Window layout matches
+    the other applications.
+
+ -- Lingmo OS Team <team@lingmo.org>  Wed, 09 Dec 2026 00:20:00 +0800
+
 lingmo-settings (5.2.1+lingmo5u1) unstable; urgency=medium
 
   * Appearance's Auto, Light and Dark previews are covered and cropped
