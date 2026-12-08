@@ -11,7 +11,7 @@
 
 #include "ui/layout.h"
 #include "ui/cell_layout.h"
-#include "widgets/cssswitch.h"
+#include "ui/switch.h"
 
 namespace Lingmo::ui {
 class Animation;
@@ -149,6 +149,10 @@ private:
     int m_viewIndex = -1;
 };
 
+// FishUI's switch with `rightPadding: 0` at the end of a row: its 8 px left
+// padding, then the indicator flush with the content edge.
+void setTrailingSwitchPadding(Lingmo::ui::Switch* toggle);
+
 // A row holding only a switch at its end, flush with the content edge; the
 // row itself does not react to clicks.
 class SwitchRow : public ListRow
@@ -156,19 +160,20 @@ class SwitchRow : public ListRow
 public:
     explicit SwitchRow(std::string text = {});
 
-    CssSwitch* control() const { return m_switch; }
+    Lingmo::ui::Switch* control() const { return m_switch; }
     void setChecked(bool checked);
     bool isChecked() const;
 
     // The knob glyphs: by default the switch shows a cross while off and a
-    // check mark while on. Pass only a name to keep the same glyph when on.
-    void setIcon(std::string name, std::string checkedName = {});
+    // check mark while on. Pass no checked glyph to keep the same one when on.
+    void setIcon(Lingmo::ui::SwitchIcon icon,
+                 std::optional<Lingmo::ui::SwitchIcon> checked = std::nullopt);
 
     // After the user flipped the switch.
     std::function<void(bool checked)> onToggled;
 
 private:
-    CssSwitch* m_switch;
+    Lingmo::ui::Switch* m_switch;
 };
 
 // A read-only row: the label, then its value in secondary text. Hidden while

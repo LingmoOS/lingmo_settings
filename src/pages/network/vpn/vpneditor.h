@@ -15,11 +15,8 @@
 
 namespace Lingmo::ui {
 class Label;
+class Switch;
 class TextField;
-}
-
-namespace settings {
-class CssSwitch;
 }
 
 namespace settings::network {
@@ -69,8 +66,8 @@ private:
     PluginForm* m_plugin = nullptr;
     WireGuardEditor* m_wireGuard = nullptr;
     Lingmo::ui::ColumnLayout* m_switches;
-    CssSwitch* m_shared;
-    CssSwitch* m_ownNetworkOnly;
+    Lingmo::ui::Switch* m_shared;
+    Lingmo::ui::Switch* m_ownNetworkOnly;
 };
 
 } // namespace settings::network

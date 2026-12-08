@@ -192,7 +192,7 @@ private:
         TextField* text = nullptr;
         ComboBox* box = nullptr;
         ComboBox* storage = nullptr;
-        CssSwitch* toggle = nullptr;
+        Switch* toggle = nullptr;
         std::vector<uint32_t> storageValues;
     };
 
@@ -314,7 +314,9 @@ private:
         }
         case schema::Type::Bool: {
             row.label->setLayoutHints({.fillWidth = true});
-            row.toggle = row.row->addChild<CssSwitch>(cssTheme());
+            row.toggle = row.row->addChild<Switch>();
+            setTrailingSwitchPadding(row.toggle);
+            row.toggle->setIcon(SwitchIcon::Close, SwitchIcon::Check);
             const std::string key = field.key;
             row.toggle->onToggled = [this, key](bool checked) { setValue(key, checked ? "true" : "false"); };
             break;
@@ -470,7 +472,9 @@ public:
         Label* routesLabel = routes->addChild<Label>(tr("Add routes for the peers' allowed IPs"));
         routesLabel->setWrap(true);
         routesLabel->setLayoutHints({.fillWidth = true});
-        m_peerRoutes = routes->addChild<CssSwitch>(cssTheme());
+        m_peerRoutes = routes->addChild<Switch>();
+        setTrailingSwitchPadding(m_peerRoutes);
+        m_peerRoutes->setIcon(SwitchIcon::Close, SwitchIcon::Check);
         m_peerRoutes->setChecked(true);
 
         m_peers = addChild<ColumnLayout>();
@@ -681,7 +685,7 @@ private:
     TextField* m_listenPort;
     TextField* m_fwmark;
     TextField* m_mtu;
-    CssSwitch* m_peerRoutes;
+    Switch* m_peerRoutes;
     ColumnLayout* m_peers;
     LinkLabel* m_addPeer;
     std::vector<PeerCard> m_peerCards;
@@ -717,7 +721,9 @@ VpnEditor::VpnEditor()
         Label* label = row->addChild<Label>(text);
         label->setWrap(true);
         label->setLayoutHints({.fillWidth = true});
-        CssSwitch* toggle = row->addChild<CssSwitch>(cssTheme());
+        Switch* toggle = row->addChild<Switch>();
+        setTrailingSwitchPadding(toggle);
+        toggle->setIcon(SwitchIcon::Close, SwitchIcon::Check);
         return toggle;
     };
     m_shared = addSwitch(tr("Available to all users"));
