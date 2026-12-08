@@ -18,6 +18,7 @@
 #include "lingmo/graphics/style_context.h"
 #include "ui/frame_client.h"
 #include "ui/painter.h"
+#include "ui/switch.h"
 #include "ui/theme.h"
 #include "ui/window.h"
 
@@ -79,6 +80,18 @@ double linearChannel(std::uint8_t value)
 double luminance(ui::Color color)
 {
     return 0.2126 * linearChannel(color.r) + 0.7152 * linearChannel(color.g) + 0.0722 * linearChannel(color.b);
+}
+
+// 主题里没有 Switch 规则时，参考控件只能画出引擎的裸样式，不如用 SDK 原生开关。
+bool hasSwitchRule(const rg::StyleSheet& sheet)
+{
+    for (const rg::Rule& rule : sheet.rules()) {
+        for (const rg::Selector& selector : rule.selectors) {
+            if (selector.type() == "Switch")
+                return true;
+        }
+    }
+    return false;
 }
 
 // 让强调色上的文字保持可读；系统给出的颜色对比不足时退回黑或白。
@@ -173,17 +186,40 @@ CssSwitch::CssSwitch(std::string css, std::map<std::string, std::string> variabl
     for (const rg::ParseError& error : parsed.errors)
         std::fprintf(stderr, "lingmo-settings: theme:%zu:%zu: %s\n", error.line, error.column, error.message.c_str());
     m_sheet.emplace(parsed.sheet);
+    if (!parsed.ok() || !hasSwitchRule(parsed.sheet)) {
+        createFallback();
+        return;
+    }
     syncTheme();
 }
 
 CssSwitch::~CssSwitch() = default;
+
+void CssSwitch::createFallback()
+{
+    static bool reported = false;
+    if (!reported) {
+        reported = true;
+        std::fprintf(stderr, "lingmo-settings: CSS switch theme unavailable; using the SDK switch\n");
+    }
+    m_fallback = addChild<ui::Switch>();
+    m_fallback->setChecked(m_checked);
+    m_fallback->onToggled = [this](bool checked) {
+        m_checked = checked;
+        markDirty();
+        if (onToggled)
+            onToggled(checked);
+    };
+}
 
 void CssSwitch::setChecked(bool checked)
 {
     if (m_checked == checked)
         return;
     m_checked = checked;
-    if (m_widget)
+    if (m_fallback)
+        m_fallback->setChecked(m_checked);
+    else if (m_widget)
         m_widget->setState("checked", m_checked);
     markDirty();
 }
@@ -217,6 +253,11 @@ void CssSwitch::syncTheme()
 
 void CssSwitch::layout()
 {
+    if (m_fallback) {
+        // SDK 开关自己把 38×20 的指示器居中在这个 44×24 的视图里。
+        m_fallback->setGeometry(localRect());
+        return;
+    }
     const ui::RectF rect = geometry();
     if (!m_widget || std::abs(m_renderedSize.width - rect.width) > 0.5 ||
         std::abs(m_renderedSize.height - rect.height) > 0.5)
@@ -225,6 +266,8 @@ void CssSwitch::layout()
 
 void CssSwitch::paint(ui::Painter& painter)
 {
+    if (m_fallback)
+        return;
     syncTheme();
     if (!m_widget)
         rebuild();

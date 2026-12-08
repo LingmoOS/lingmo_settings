@@ -20,6 +20,11 @@ class StyleContext;
 class Widget;
 }
 
+namespace Lingmo::ui
+{
+class Switch;
+}
+
 namespace settings
 {
 
@@ -49,7 +54,7 @@ public:
     std::function<void(bool)> onToggled;
 
     Lingmo::ui::SizeF sizeHint() const override { return {kCssSwitchWidth, kCssSwitchHeight}; }
-    bool acceptsPointer() const override { return true; }
+    bool acceptsPointer() const override { return m_fallback == nullptr; }
 
 protected:
     void layout() override;
@@ -62,6 +67,8 @@ protected:
 private:
     class Ticker;
 
+    // 主题缺失或解析失败时，退回 SDK 原生开关。
+    void createFallback();
     void syncTheme();
     void rebuild();
     void render();
@@ -80,6 +87,7 @@ private:
 
     std::unique_ptr<Lingmo::render::StyleContext> m_context;
     std::unique_ptr<Lingmo::render::Widget> m_widget;
+    Lingmo::ui::Switch* m_fallback = nullptr;
     std::unique_ptr<Ticker> m_ticker;
     Lingmo::ui::Image m_image;
     Lingmo::ui::SizeF m_renderedSize;
