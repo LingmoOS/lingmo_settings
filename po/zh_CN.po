@@ -89,9 +89,8 @@ msgid "{used} / {total}"
 msgstr "{used} / {total}"
 
 #: src/pages/about/aboutpage.cpp
-#, fuzzy
 msgid "Aurora Version"
-msgstr "操作系统版本"
+msgstr "Aurora 版本"
 
 #: src/pages/about/aboutpage.cpp
 msgid "Change computer name"
@@ -1218,22 +1217,20 @@ msgid "Minimized windows area"
 msgstr "最小化窗口区域"
 
 #: src/pages/dock/dockpage.cpp
-#, fuzzy
 msgid "Minimize animation"
-msgstr "最小化窗口"
+msgstr "最小化动画"
 
 #: src/pages/dock/dockpage.cpp
 msgid "Genie Effect"
-msgstr ""
+msgstr "神奇效果"
 
 #: src/pages/dock/dockpage.cpp
 msgid "Desktop and widgets"
 msgstr "桌面与小组件"
 
 #: src/pages/dock/dockpage.cpp
-#, fuzzy
 msgid "Stage Manager"
-msgstr "文件管理器"
+msgstr "台前调度"
 
 #: src/pages/dock/dockpage.cpp
 msgid "Widget settings"
