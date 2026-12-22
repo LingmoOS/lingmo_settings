@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: lingmo-settings\n"
 "Report-Msgid-Bugs-To: https://github.com/LingmoOS\n"
-"POT-Creation-Date: 2026-12-23 03:01+0800\n"
+"POT-Creation-Date: 2026-12-23 03:48+0800\n"
 "PO-Revision-Date: 2026-12-23 03:06+0800\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -387,6 +387,38 @@ msgid "Accent color"
 msgstr "强调色"
 
 #: src/pages/appearance/appearancepage.cpp
+msgid "Used for buttons, selections and highlights."
+msgstr "用于按钮、选中项和高亮显示。"
+
+#: src/pages/appearance/appearancepage.cpp
+msgid "Blue"
+msgstr "蓝色"
+
+#: src/pages/appearance/appearancepage.cpp
+msgid "Red"
+msgstr "红色"
+
+#: src/pages/appearance/appearancepage.cpp
+msgid "Green"
+msgstr "绿色"
+
+#: src/pages/appearance/appearancepage.cpp
+msgid "Purple"
+msgstr "紫色"
+
+#: src/pages/appearance/appearancepage.cpp
+msgid "Pink"
+msgstr "粉色"
+
+#: src/pages/appearance/appearancepage.cpp
+msgid "Orange"
+msgstr "橙色"
+
+#: src/pages/appearance/appearancepage.cpp
+msgid "Grey"
+msgstr "灰色"
+
+#: src/pages/appearance/appearancepage.cpp
 #: src/pages/desktopwidgets/desktopwidgetspage.cpp
 msgid "Widget color style"
 msgstr "小组件颜色风格"
@@ -414,6 +446,10 @@ msgstr "桌面处于活动状态时使用全彩，切换到其他窗口后自动
 #: src/pages/appearance/appearancepage.cpp
 msgid "Control style"
 msgstr "控件风格"
+
+#: src/pages/appearance/appearancepage.cpp
+msgid "Window style"
+msgstr "窗口样式"
 
 #: src/pages/appearance/appearancepage.cpp
 msgid "Classic"
@@ -668,7 +704,7 @@ msgstr "设备类型"
 msgid "Model number"
 msgstr "型号"
 
-#: src/pages/bluetooth/bluetoothdialogs.cpp
+#: src/pages/bluetooth/bluetoothdialogs.cpp src/pages/update/updatepage.cpp
 msgid "Version"
 msgstr "版本"
 
@@ -876,7 +912,7 @@ msgstr "视频播放器"
 
 #: src/pages/defaultapps/defaultappspage.cpp src/pages/fonts/fontspage.cpp
 #: src/pages/hotcorners/hotcornerspage.cpp src/pages/keyboard/keyboardpage.cpp
-#: src/pages/shortcuts/shortcutspage.cpp
+#: src/pages/shortcuts/shortcutspage.cpp src/pages/update/updatepage.cpp
 msgid "None"
 msgstr "无"
 
@@ -1145,7 +1181,7 @@ msgstr "背景模糊"
 
 #: src/pages/dock/dockpage.cpp src/pages/network/vpn/vpneditor.cpp
 #: src/pages/notifications/notificationspage.cpp
-#: src/pages/statusbar/statusbarpage.cpp
+#: src/pages/statusbar/statusbarpage.cpp src/pages/update/updatepage.cpp
 msgid "Off"
 msgstr "关闭"
 
@@ -2732,23 +2768,23 @@ msgstr "滚动速度"
 msgid "Touchscreen"
 msgstr "触摸屏"
 
-#: src/pages/update/updateadvancedpage.cpp
+#: src/pages/update/updateadvancedpage.cpp src/pages/update/updatepage.cpp
 msgid "Every hour"
 msgstr "每小时"
 
-#: src/pages/update/updateadvancedpage.cpp
+#: src/pages/update/updateadvancedpage.cpp src/pages/update/updatepage.cpp
 msgid "Every 3 hours"
 msgstr "每 3 小时"
 
-#: src/pages/update/updateadvancedpage.cpp
+#: src/pages/update/updateadvancedpage.cpp src/pages/update/updatepage.cpp
 msgid "Every 6 hours"
 msgstr "每 6 小时"
 
-#: src/pages/update/updateadvancedpage.cpp
+#: src/pages/update/updateadvancedpage.cpp src/pages/update/updatepage.cpp
 msgid "Every 12 hours"
 msgstr "每 12 小时"
 
-#: src/pages/update/updateadvancedpage.cpp
+#: src/pages/update/updateadvancedpage.cpp src/pages/update/updatepage.cpp
 msgid "Daily"
 msgstr "每天"
 
@@ -2761,19 +2797,19 @@ msgstr "高级设置"
 msgid "Update source"
 msgstr "更新来源"
 
-#: src/pages/update/updateadvancedpage.cpp
+#: src/pages/update/updateadvancedpage.cpp src/pages/update/updatepage.cpp
 msgid "Release channel"
 msgstr "发布渠道"
 
-#: src/pages/update/updateadvancedpage.cpp
+#: src/pages/update/updateadvancedpage.cpp src/pages/update/updatepage.cpp
 msgid "Stable"
 msgstr "稳定版"
 
-#: src/pages/update/updateadvancedpage.cpp
+#: src/pages/update/updateadvancedpage.cpp src/pages/update/updatepage.cpp
 msgid "Beta"
 msgstr "测试版"
 
-#: src/pages/update/updateadvancedpage.cpp
+#: src/pages/update/updateadvancedpage.cpp src/pages/update/updatepage.cpp
 msgid "Nightly"
 msgstr "每日构建版"
 
@@ -2781,7 +2817,7 @@ msgstr "每日构建版"
 msgid "Stable receives tested releases. Beta gets upcoming features early. Nightly follows the development branch and may be unstable."
 msgstr "稳定版提供经过测试的版本；测试版可提前体验新功能；每日构建版跟随开发分支，可能不稳定。"
 
-#: src/pages/update/updateadvancedpage.cpp
+#: src/pages/update/updateadvancedpage.cpp src/pages/update/updatepage.cpp
 msgid "Automatic checks"
 msgstr "自动检查"
 
@@ -2802,6 +2838,28 @@ msgid "Checks run in the background. When updates are available, a notification 
 msgstr "在后台检查更新。有可用更新时，会通过通知提醒您。"
 
 #: src/pages/update/updatepage.cpp
+msgid "Early access builds"
+msgstr "抢先体验版本"
+
+#: src/pages/update/updatepage.cpp
+msgid "Development builds"
+msgstr "开发构建版本"
+
+#: src/pages/update/updatepage.cpp
+msgid "Tested releases"
+msgstr "经过测试的版本"
+
+#: src/pages/update/updatepage.cpp
+#, python-brace-format
+msgid "Daily at {time}"
+msgstr "每天 {time}"
+
+#: src/pages/update/updatepage.cpp
+#, python-brace-format
+msgid "Every {minutes} minutes"
+msgstr "每 {minutes} 分钟"
+
+#: src/pages/update/updatepage.cpp
 #, python-brace-format
 msgid "Today, {time}"
 msgstr "今天，{time}"
@@ -2810,6 +2868,27 @@ msgstr "今天，{time}"
 #, python-brace-format
 msgid "Yesterday, {time}"
 msgstr "昨天，{time}"
+
+#: src/pages/update/updatepage.cpp
+msgid "Build"
+msgstr "构建版本"
+
+#: src/pages/update/updatepage.cpp
+msgid "Release date"
+msgstr "发布日期"
+
+#: src/pages/update/updatepage.cpp
+msgid "Included packages"
+msgstr "包含的软件包"
+
+#: src/pages/update/updatepage.cpp
+msgid "View release notes"
+msgstr "查看发行说明"
+
+#: src/pages/update/updatepage.cpp
+#, python-brace-format
+msgid "+ {count} more"
+msgstr "另有 {count} 个"
 
 #: src/pages/update/updatepage.cpp src/window/pagelist.cpp
 msgid "Software Update"
@@ -2820,8 +2899,54 @@ msgid "Check again"
 msgstr "重新检查"
 
 #: src/pages/update/updatepage.cpp
+msgid "Update overview"
+msgstr "更新概览"
+
+#: src/pages/update/updatepage.cpp
+msgid "Pending packages"
+msgstr "待更新软件包"
+
+#: src/pages/update/updatepage.cpp
 msgid "More options"
 msgstr "更多选项"
+
+#: src/pages/update/updatepage.cpp
+#, python-brace-format
+msgid "Version: {v}"
+msgstr "版本：{v}"
+
+#: src/pages/update/updatepage.cpp
+msgid "Required update"
+msgstr "必需更新"
+
+#: src/pages/update/updatepage.cpp
+msgid "packages"
+msgstr "个软件包"
+
+#: src/pages/update/updatepage.cpp
+#, python-brace-format
+msgid "System update | Version: {version}"
+msgstr "系统更新 | 版本：{version}"
+
+#: src/pages/update/updatepage.cpp
+msgid "Software update"
+msgstr "软件更新"
+
+#: src/pages/update/updatepage.cpp
+msgid "Runs in the background"
+msgstr "在后台运行"
+
+#: src/pages/update/updatepage.cpp
+msgid "Checks disabled"
+msgstr "已关闭检查"
+
+#: src/pages/update/updatepage.cpp
+msgid "Ready to install"
+msgstr "可以安装"
+
+#: src/pages/update/updatepage.cpp
+msgid "Nothing to install"
+msgstr "没有待安装的更新"
 
 #: src/pages/update/updatepage.cpp
 msgid "Update service unavailable"
@@ -2857,19 +2982,6 @@ msgid "Update now"
 msgstr "立即更新"
 
 #: src/pages/update/updatepage.cpp
-#, python-brace-format
-msgid "System update | Version: {version}"
-msgstr "系统更新 | 版本：{version}"
-
-#: src/pages/update/updatepage.cpp
-msgid "Software update"
-msgstr "软件更新"
-
-#: src/pages/update/updatepage.cpp
-msgid "packages"
-msgstr "个软件包"
-
-#: src/pages/update/updatepage.cpp
 msgid "Restart required"
 msgstr "需要重启"
 
@@ -2894,11 +3006,6 @@ msgid "Failure log"
 msgstr "错误日志"
 
 #: src/pages/update/updatepage.cpp
-#, python-brace-format
-msgid "Version: {v}"
-msgstr "版本：{v}"
-
-#: src/pages/update/updatepage.cpp
 msgid "Requesting…"
 msgstr "正在请求…"
 
@@ -2913,6 +3020,10 @@ msgstr "正在更新"
 #: src/pages/update/updatepage.cpp
 msgid "Installing"
 msgstr "正在安装"
+
+#: src/pages/update/updatepage.cpp
+msgid "Keep your computer on while the update is applied."
+msgstr "更新应用期间请保持计算机开启。"
 
 #: src/pages/update/updatepage.cpp
 msgid "Could not restart the session."
