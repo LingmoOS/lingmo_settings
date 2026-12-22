@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: lingmo-settings\n"
 "Report-Msgid-Bugs-To: https://github.com/LingmoOS\n"
-"POT-Creation-Date: 2026-12-16 00:40+0800\n"
+"POT-Creation-Date: 2026-12-23 03:01+0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -31,7 +31,7 @@ msgstr ""
 msgid "{minutes} minutes"
 msgstr ""
 
-#: src/pages/about/aboutinfo.cpp
+#: src/pages/about/aboutinfo.cpp src/pages/about/aboutpage.cpp
 msgid "Unknown"
 msgstr ""
 
@@ -89,8 +89,8 @@ msgstr ""
 msgid "{used} / {total}"
 msgstr ""
 
-#: src/pages/about/aboutpage.cpp
-msgid "Aurora Version"
+#: src/pages/about/aboutpage.cpp src/window/pagelist.cpp
+msgid "About"
 msgstr ""
 
 #: src/pages/about/aboutpage.cpp
@@ -171,6 +171,10 @@ msgid "Kernel Build"
 msgstr ""
 
 #: src/pages/about/aboutpage.cpp
+msgid "Aurora Version"
+msgstr ""
+
+#: src/pages/about/aboutpage.cpp
 msgid "System Type"
 msgstr ""
 
@@ -207,17 +211,20 @@ msgstr ""
 msgid "Close"
 msgstr ""
 
-#: src/pages/about/aboutpage.cpp src/window/pagelist.cpp
-msgid "About"
+#: src/pages/about/aboutpage.cpp src/pages/bluetooth/bluetoothdialogs.cpp
+msgid "Computer"
 msgstr ""
 
 #: src/pages/about/aboutpage.cpp
 msgid "Edit computer name"
 msgstr ""
 
-#: src/pages/about/aboutpage.cpp src/pages/wallpaper/wallpaperpage.cpp
-#: src/window/pagelist.cpp
-msgid "System"
+#: src/pages/about/aboutpage.cpp
+msgid "System Information"
+msgstr ""
+
+#: src/pages/about/aboutpage.cpp
+msgid "Hardware Information"
 msgstr ""
 
 #: src/pages/about/aboutpage.cpp
@@ -233,11 +240,50 @@ msgid "Copied"
 msgstr ""
 
 #: src/pages/accounts/accountspage.cpp src/window/pagelist.cpp
+#: src/window/sidebar.cpp
 msgid "Users"
 msgstr ""
 
 #: src/pages/accounts/accountspage.cpp
+msgid "Current user"
+msgstr ""
+
+#: src/pages/accounts/accountspage.cpp
+msgid "Change picture…"
+msgstr ""
+
+#: src/pages/accounts/accountspage.cpp src/pages/accounts/userrow.cpp
+msgid "Logged in"
+msgstr ""
+
+#: src/pages/accounts/accountspage.cpp src/pages/accounts/userdetailsdialog.cpp
+msgid "Change password…"
+msgstr ""
+
+#: src/pages/accounts/accountspage.cpp
+msgid "Account details"
+msgstr ""
+
+#: src/pages/accounts/accountspage.cpp
+msgid "All accounts"
+msgstr ""
+
+#: src/pages/accounts/accountspage.cpp
 msgid "Add user"
+msgstr ""
+
+#: src/pages/accounts/accountspage.cpp
+msgid "Other accounts can sign in to this computer with their own password."
+msgstr ""
+
+#: src/pages/accounts/accountspage.cpp src/pages/accounts/userdetailsdialog.cpp
+#: src/pages/accounts/userdialogs.cpp
+msgid "Administrator"
+msgstr ""
+
+#: src/pages/accounts/accountspage.cpp src/pages/accounts/userdetailsdialog.cpp
+#: src/pages/accounts/userdialogs.cpp
+msgid "Standard"
 msgstr ""
 
 #: src/pages/accounts/accountspage.cpp src/pages/wallpaper/wallpaperpage.cpp
@@ -265,18 +311,6 @@ msgstr ""
 
 #: src/pages/accounts/userdetailsdialog.cpp src/pages/accounts/userdialogs.cpp
 msgid "Account type"
-msgstr ""
-
-#: src/pages/accounts/userdetailsdialog.cpp
-msgid "Change password…"
-msgstr ""
-
-#: src/pages/accounts/userdetailsdialog.cpp src/pages/accounts/userdialogs.cpp
-msgid "Standard"
-msgstr ""
-
-#: src/pages/accounts/userdetailsdialog.cpp src/pages/accounts/userdialogs.cpp
-msgid "Administrator"
 msgstr ""
 
 #: src/pages/accounts/userdialogs.cpp
@@ -327,10 +361,6 @@ msgstr ""
 #: src/pages/accounts/userdialogs.cpp src/pages/language/addlanguagedialog.cpp
 #: src/pages/network/vpn/vpndialogs.cpp
 msgid "Add"
-msgstr ""
-
-#: src/pages/accounts/userrow.cpp
-msgid "Logged in"
 msgstr ""
 
 #: src/pages/appearance/appearancepage.cpp src/window/pagelist.cpp
@@ -561,10 +591,6 @@ msgstr ""
 
 #: src/pages/bluetooth/bluetoothdialogs.cpp
 msgid "Video camera"
-msgstr ""
-
-#: src/pages/bluetooth/bluetoothdialogs.cpp
-msgid "Computer"
 msgstr ""
 
 #: src/pages/bluetooth/bluetoothdialogs.cpp
@@ -2919,6 +2945,10 @@ msgstr ""
 
 #: src/pages/wallpaper/wallpaperpage.cpp
 msgid "Your wallpapers"
+msgstr ""
+
+#: src/pages/wallpaper/wallpaperpage.cpp src/window/pagelist.cpp
+msgid "System"
 msgstr ""
 
 #: src/pages/wallpaper/wallpaperpage.cpp

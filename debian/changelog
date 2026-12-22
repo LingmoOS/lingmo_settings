@@ -1,3 +1,38 @@
+lingmo-settings (5.2.6+lingmo5u1) unstable; urgency=medium
+
+  * Refresh the sidebar, Users page and About page to match the reference
+    visual design: large sidebar title, pill search, a real username identity
+    row scrolling with the sidebar entries that opens the Users page, per-page
+    coloured icon tiles, centred About hero, product-mark summary cards and
+    monochrome hardware/software grid glyphs. The sidebar identity and Users
+    page share the UserAvatar widget: it loads the current account picture
+    from the accounts service and falls back to the upper-case initial in a
+    circle, keeping both avatars in sync. The Users page gains a current-user
+    profile card (large avatar, real name, user name, logged-in badge, account
+    type and email), quick actions for changing the picture, changing the
+    password and opening account details, and an All accounts section around
+    the real account list and Add user action.
+  * Drop the duplicate Users row from the System category; keep the Users page
+    reachable from the scrolling identity row, search and history. On the About
+    page keep the hero OS/kernel subtitle and the three System Information
+    cards; Device keeps only the editable PC Name row, with System Type moved to
+    the software grid. The cards show the system name and version with the
+    Lingmo mark, Aurora version with the Aurora icon and Debian version with the
+    Debian icon; the grid shows CPU, RAM, Disk, System Type and Kernel Build
+    with monochrome icons and no background tiles, preserving More system
+    information, System details and copy actions. The hero now cycles
+    automatically instead of toggling on click or keypress while the title and
+    subtitle stay: it enters the original logo, divider and wallpaper layout
+    with a slower, finer non-linear InOutCubic animation (about 1150 ms for
+    the wallpaper move and resize, about 850 ms for the card, logo and divider
+    fade), then fades the whole logo-and-wallpaper block out before fading
+    the centred wallpaper-only view back in and repeating. The previous click
+    switching and reverse spring-back code is kept commented out.
+  * Complete Chinese translations for the refreshed sidebar, Users page and
+    About page.
+
+ -- Lingmo OS Team <team@lingmo.org>  Wed, 23 Dec 2026 03:06:24 +0800
+
 lingmo-settings (5.2.5+lingmo5u1) unstable; urgency=medium
 
   * Bump version for the coordinated workspace release.
