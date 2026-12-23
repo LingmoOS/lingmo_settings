@@ -1,3 +1,13 @@
+lingmo-settings (5.2.14+lingmo5u1) unstable; urgency=medium
+
+  * Style the Date & Time analog clock after the desktop clock widget: a
+    circular white face with sixty minute ticks (hours longer and darker),
+    hour numerals 1-12, ink hands with rounded ends and an accent second
+    hand with a tail and ringed hub, still sweeping continuously. The
+    desktop widget preview clock uses the same tick and hand treatment.
+
+ -- Lingmo OS Team <team@lingmo.org>  Wed, 23 Dec 2026 12:35:00 +0800
+
 lingmo-settings (5.2.13+lingmo5u1) unstable; urgency=medium
 
   * Draw the Date & Time analog clock as a circle in the same style as the
