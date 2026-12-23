@@ -2,8 +2,11 @@
 // SPDX-FileCopyrightText: 2026 LingmoOS Contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <set>
+#include <string>
 #include <vector>
 
 #include "base/i18n.h"
@@ -13,6 +16,7 @@
 #include "pages/keyboard/inputmethod.h"
 #include "pages/keyboard/keyboard.h"
 #include "ui/label.h"
+#include "ui/keys.h"
 #include "ui/painter.h"
 #include "ui/theme.h"
 #include "widgets/card.h"
@@ -71,27 +75,157 @@ private:
     Label* m_label;
 };
 
-// A compact keyboard drawn from the current shortcut convention: the key
-// that works as the shortcut modifier takes the accent.
+// One keycap in the keyboard view: a rounded key with its label, lit in the
+// accent colour while it is held down.
+class KeyCap : public View
+{
+public:
+    KeyCap(std::string label, double units)
+        : m_labelText(std::move(label))
+        , m_units(units)
+    {
+        m_label = addChild<Label>(m_labelText);
+        m_label->setFontSize(metrics::points(5.5));
+        m_label->setWeight(500);
+        m_label->setTextAlignment(Label::TextAlignment::Center);
+    }
+
+    double units() const { return m_units; }
+
+    void setLabel(std::string text)
+    {
+        if (m_labelText == text)
+            return;
+        m_labelText = std::move(text);
+        m_label->setText(m_labelText);
+        requestLayout();
+    }
+
+    void setPressed(bool pressed)
+    {
+        if (m_pressed == pressed)
+            return;
+        m_pressed = pressed;
+        requestLayout();
+        requestPaint();
+    }
+
+protected:
+    void layout() override
+    {
+        const Theme& theme = Theme::current();
+        m_label->setColor(m_pressed ? Color::rgb(0xFFFFFF) : theme.text.withAlpha(0.92));
+        const double height = m_label->sizeHint().height;
+        m_label->setGeometry({0, (geometry().height - height) / 2, geometry().width, height});
+    }
+
+    void paint(Painter& painter) override
+    {
+        const Theme& theme = Theme::current();
+        const RectF bounds = localRect();
+        const Color fill = m_pressed
+                ? theme.highlight
+                : (theme.darkMode ? Color::rgb(0x4A5160) : Color::rgb(0xFFFFFF));
+        painter.fillRoundedRect(bounds, 3, fill);
+        if (!m_pressed)
+            painter.strokeRoundedRect(bounds.adjusted(0.5, 0.5, -0.5, -0.5), 2.5,
+                                      theme.text.withAlpha(theme.darkMode ? 0.22 : 0.10),
+                                      painter.borderWidth(1));
+    }
+
+private:
+    std::string m_labelText;
+    double m_units;
+    bool m_pressed = false;
+    Label* m_label = nullptr;
+};
+
+// The live keyboard: a compact keyboard view with real key labels. Keys
+// pressed on the physical keyboard, or held with the pointer on the drawing,
+// light up in the accent colour until they are released.
 class KeyboardPreview : public View
 {
 public:
+    KeyboardPreview()
+    {
+        buildRows();
+    }
+
     void setConvention(const std::string& convention)
     {
         if (m_convention == convention)
             return;
         m_convention = convention;
+        const bool command = convention == "command";
+        if (m_superKey)
+            m_superKey->setLabel(command ? "Cmd" : "Super");
+        if (m_altKey)
+            m_altKey->setLabel(command ? "Opt" : "Alt");
         requestPaint();
     }
 
-    SizeF sizeHint() const override { return {188, 108}; }
+    SizeF sizeHint() const override { return {236, 116}; }
+    bool acceptsPointer() const override { return true; }
+    bool acceptsFocus() const override { return true; }
+
+    bool handleKeyPress(const KeyEvent& event)
+    {
+        const uint32_t code = normalize(event.key);
+        if (!code || std::find(m_codes.begin(), m_codes.end(), code) == m_codes.end())
+            return false;
+        m_held.insert(code);
+        updateModifiers(event.modifiers);
+        updatePressed();
+        // Tab still moves focus, so keyboard navigation keeps working.
+        return event.key != key::Tab;
+    }
+
+    bool handleKeyRelease(const KeyEvent& event)
+    {
+        const uint32_t code = normalize(event.key);
+        if (!code || std::find(m_codes.begin(), m_codes.end(), code) == m_codes.end())
+            return false;
+        m_held.erase(code);
+        updateModifiers(event.modifiers);
+        updatePressed();
+        return event.key != key::Tab;
+    }
 
 protected:
+    void layout() override
+    {
+        const double padX = 9;
+        const double padY = 8;
+        const double gap = 2.5;
+        const RectF deck{4, 6, geometry().width - 8, geometry().height - 12};
+        const double rowHeight = (deck.height - 2 * padY - 4 * gap) / 5;
+        m_keyRects.clear();
+        for (size_t row = 0; row < m_rows.size(); ++row) {
+            double totalUnits = 0;
+            for (KeyCap* key : m_rows[row])
+                totalUnits += key->units();
+            const double usable = deck.width - 2 * padX;
+            const double unit = (usable - gap * double(m_rows[row].size() - 1)) / totalUnits;
+            double x = deck.x + padX;
+            const double y = deck.y + padY + row * (rowHeight + gap);
+            for (KeyCap* key : m_rows[row]) {
+                const double width = unit * key->units();
+                key->setGeometry({x, y, width, rowHeight});
+                m_keyRects.push_back({key, {x, y, width, rowHeight}});
+                x += width + gap;
+            }
+        }
+        if (!m_focusRequested && window() && isVisible()) {
+            m_focusRequested = true;
+            setFocus(FocusReason::Other);
+        }
+    }
+
     void paint(Painter& painter) override
     {
         const Theme& theme = Theme::current();
         const RectF bounds = localRect();
-        const RectF deck{bounds.x + 4, bounds.y + 10, bounds.width - 8, bounds.height - 20};
+        const RectF deck{4, 6, bounds.width - 8, bounds.height - 12};
         painter.drawShadow(deck, 10, 8, Color::rgb(0).withAlpha(theme.darkMode ? 0.42 : 0.14), {0, 3});
         painter.fillRoundedRect(deck, 10,
                                 LinearGradient::vertical(deck,
@@ -101,55 +235,171 @@ protected:
         painter.strokeRoundedRect(deck.adjusted(0.5, 0.5, -0.5, -0.5), 9.5,
                                   theme.text.withAlpha(theme.darkMode ? 0.24 : 0.12),
                                   painter.borderWidth(1), themeCorners());
-
-        const double padX = 12;
-        const double padTop = deck.y + 10;
-        const double gap = 3.5;
-        const double rowH = 9;
-        const double usableW = deck.width - 2 * padX;
-        const Color keyFill = theme.darkMode ? Color::rgb(0x4A5160) : Color::rgb(0xFFFFFF);
-        const Color keyEdge = theme.text.withAlpha(theme.darkMode ? 0.20 : 0.10);
-        // Four key rows: three full rows and a bottom row with a wide space bar.
-        for (int row = 0; row < 3; ++row) {
-            const int count = 10;
-            const double kw = (usableW - (count - 1) * gap) / count;
-            for (int i = 0; i < count; ++i) {
-                const double x = deck.x + padX + i * (kw + gap);
-                const double y = padTop + row * (rowH + gap);
-                const bool accent = row == 2 && i == 0 && m_convention == "command";
-                painter.fillRoundedRect({x, y, kw, rowH}, 2.5, accent ? theme.highlight : keyFill);
-                if (!accent)
-                    painter.strokeRoundedRect({x + 0.5, y + 0.5, kw - 1, rowH - 1}, 2, keyEdge,
-                                              painter.borderWidth(1));
-            }
+        if (hasVisibleFocus()) {
+            painter.strokeRoundedRect(deck.adjusted(-2.5, -2.5, 2.5, 2.5), 12,
+                                      theme.highlight.withAlpha(0.55), painter.borderWidth(2), themeCorners());
         }
-        const double bottomY = padTop + 3 * (rowH + gap);
-        const double kw = (usableW - 6 * gap) / 7;
-        // Ctrl, Option, Space, Command and the arrow cluster.
-        const bool ctrlAccent = m_convention != "command";
-        const double ctrlW = kw * 1.3;
-        const double cmdW = kw * 1.3;
-        const double spaceW = usableW - 2 * ctrlW - cmdW - 2 * gap;
-        double x = deck.x + padX;
-        const auto key = [&](double width, bool accent) {
-            painter.fillRoundedRect({x, bottomY, width, rowH}, 2.5, accent ? theme.highlight : keyFill);
-            if (!accent)
-                painter.strokeRoundedRect({x + 0.5, bottomY + 0.5, width - 1, rowH - 1}, 2, keyEdge,
-                                          painter.borderWidth(1));
-            x += width + gap;
-        };
-        key(ctrlW, ctrlAccent);
-        key(kw * 0.9, false);
-        key(spaceW, false);
-        key(kw * 0.9, false);
-        key(cmdW, !ctrlAccent);
-        const double left = x;
-        key(kw, false);
-        key(std::max(4.0, usableW - (left - deck.x - padX) - kw - gap), false);
     }
 
+    void pointerPress(const PointerEvent& event) override
+    {
+        if (event.button != MouseButton::Left)
+            return;
+        setFocus(FocusReason::Mouse);
+        const uint32_t code = keyAt(event.position);
+        if (code) {
+            m_pointerKey = code;
+            updatePressed();
+        }
+    }
+
+    void pointerRelease(const PointerEvent& event) override
+    {
+        if (event.button != MouseButton::Left)
+            return;
+        if (m_pointerKey) {
+            m_pointerKey = 0;
+            updatePressed();
+        }
+    }
+
+    void focusOut() override
+    {
+        if (!m_held.empty() || m_pointerKey || m_ctrl || m_shift || m_alt || m_super) {
+            m_held.clear();
+            m_pointerKey = 0;
+            m_ctrl = m_shift = m_alt = m_super = false;
+            updatePressed();
+        }
+        requestPaint();
+    }
+
+    void focusIn(FocusReason) override { requestPaint(); }
+
 private:
+    static constexpr uint32_t kBack = 0xff08;
+    static constexpr uint32_t kTab = 0xff09;
+    static constexpr uint32_t kEnter = 0xff0d;
+    static constexpr uint32_t kShift = 0xffe1;
+    static constexpr uint32_t kCtrl = 0xffe3;
+    static constexpr uint32_t kCaps = 0xffe5;
+    static constexpr uint32_t kAlt = 0xffe9;
+    static constexpr uint32_t kSuper = 0xffeb;
+
+    static uint32_t normalize(uint32_t key)
+    {
+        if (key >= 'A' && key <= 'Z')
+            return key - 'A' + 'a';
+        switch (key) {
+        case 0xffe1: case 0xffe2: return kShift;
+        case 0xffe3: case 0xffe4: return kCtrl;
+        case 0xffe9: case 0xffea: return kAlt;
+        case 0xffeb: case 0xffec: return kSuper;
+        case 0xffe5: return kCaps;
+        case 0xff0d: case 0xff8d: return kEnter;
+        case 0xff09: return kTab;
+        case 0xff08: return kBack;
+        default: return key;
+        }
+    }
+
+    void buildRows()
+    {
+        const auto addRow = [this](std::vector<std::pair<std::string, double>> defs,
+                                   std::vector<uint32_t> codes) {
+            std::vector<KeyCap*> row;
+            for (size_t i = 0; i < defs.size(); ++i) {
+                KeyCap* key = addChild<KeyCap>(defs[i].first, defs[i].second);
+                row.push_back(key);
+                m_codes.push_back(codes[i]);
+            }
+            m_rows.push_back(row);
+        };
+        addRow({{"1", 1}, {"2", 1}, {"3", 1}, {"4", 1}, {"5", 1}, {"6", 1}, {"7", 1}, {"8", 1},
+                {"9", 1}, {"0", 1}, {"-", 1}, {"=", 1}, {"Back", 2}},
+               {'1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '=', kBack});
+        addRow({{"Tab", 1.5}, {"Q", 1}, {"W", 1}, {"E", 1}, {"R", 1}, {"T", 1}, {"Y", 1}, {"U", 1},
+                {"I", 1}, {"O", 1}, {"P", 1}, {"[", 1}, {"]", 1}, {"\\", 1.5}},
+               {kTab, 'q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p', '[', ']', '\\'});
+        addRow({{"Caps", 1.75}, {"A", 1}, {"S", 1}, {"D", 1}, {"F", 1}, {"G", 1}, {"H", 1}, {"J", 1},
+                {"K", 1}, {"L", 1}, {";", 1}, {"'", 1}, {"Enter", 2.25}},
+               {kCaps, 'a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', ';', '\'', kEnter});
+        addRow({{"Shift", 2.25}, {"Z", 1}, {"X", 1}, {"C", 1}, {"V", 1}, {"B", 1}, {"N", 1}, {"M", 1},
+                {",", 1}, {".", 1}, {"/", 1}, {"Shift", 2.75}},
+               {kShift, 'z', 'x', 'c', 'v', 'b', 'n', 'm', ',', '.', '/', kShift});
+        addRow({{"Ctrl", 1.5}, {"Super", 1.5}, {"Space", 9}, {"Alt", 1.5}, {"Ctrl", 1.5}},
+               {kCtrl, kSuper, ' ', kAlt, kCtrl});
+        // Remember the modifier keys whose captions follow the convention.
+        m_superKey = m_rows[4][1];
+        m_altKey = m_rows[4][3];
+    }
+
+    uint32_t keyAt(PointF position) const
+    {
+        for (const auto& [key, rect] : m_keyRects) {
+            if (rect.contains(position)) {
+                // Find the code by pointer identity across rows.
+                size_t flat = 0;
+                for (const auto& row : m_rows) {
+                    for (KeyCap* candidate : row) {
+                        if (candidate == key)
+                            return m_codes[flat];
+                        ++flat;
+                    }
+                }
+            }
+        }
+        return 0;
+    }
+
+    void updateModifiers(uint32_t modifiers)
+    {
+        m_shift = (modifiers & ShiftModifier) != 0;
+        m_ctrl = (modifiers & ControlModifier) != 0;
+        m_alt = (modifiers & AltModifier) != 0;
+        m_super = (modifiers & SuperModifier) != 0;
+    }
+
+    bool isActive(uint32_t code) const
+    {
+        if (m_held.contains(code) || m_pointerKey == code)
+            return true;
+        if (code == kCtrl && m_ctrl)
+            return true;
+        if (code == kShift && m_shift)
+            return true;
+        if (code == kAlt && m_alt)
+            return true;
+        if (code == kSuper && m_super)
+            return true;
+        return false;
+    }
+
+    void updatePressed()
+    {
+        size_t flat = 0;
+        for (auto& row : m_rows) {
+            for (KeyCap* key : row) {
+                key->setPressed(isActive(m_codes[flat]));
+                ++flat;
+            }
+        }
+        requestPaint();
+    }
+
     std::string m_convention = "pc";
+    std::vector<std::vector<KeyCap*>> m_rows;
+    std::vector<uint32_t> m_codes;
+    std::vector<std::pair<KeyCap*, RectF>> m_keyRects;
+    std::set<uint32_t> m_held;
+    uint32_t m_pointerKey = 0;
+    bool m_ctrl = false;
+    bool m_shift = false;
+    bool m_alt = false;
+    bool m_super = false;
+    bool m_focusRequested = false;
+    KeyCap* m_superKey = nullptr;
+    KeyCap* m_altKey = nullptr;
 };
 
 class KeyboardPage : public Page
@@ -233,6 +483,22 @@ public:
         m_keyboardChanged = m_keyboard.changed().connect([this] { updateKeyboard(); });
         updateInputMethods();
         updateKeyboard();
+    }
+
+private:
+protected:
+    bool keyPress(const KeyEvent& event) override
+    {
+        if (m_preview && m_preview->handleKeyPress(event))
+            return true;
+        return Page::keyPress(event);
+    }
+
+    bool keyRelease(const KeyEvent& event) override
+    {
+        if (m_preview && m_preview->handleKeyRelease(event))
+            return true;
+        return Page::keyRelease(event);
     }
 
 private:

@@ -14,10 +14,12 @@
 #include "base/locale.h"
 #include "base/signal.h"
 #include "base/timer.h"
+#include "lingmo/appearance/appearance.h"
 #include "lingmo/display/night_light.h"
 #include "lingmo/display/screen.h"
 #include "pages/display/brightness.h"
 #include "ui/dialog_window.h"
+#include "ui/image_view.h"
 #include "ui/label.h"
 #include "ui/painter.h"
 #include "ui/cell_layout.h"
@@ -84,26 +86,240 @@ protected:
     }
 };
 
-// A small schematic of the selected screen: its aspect ratio and rotation,
-// painted from the real mode with a quiet desktop inside.
+// The desktop drawn inside the monitor preview: a translucent menu bar, a
+// real-style application window with its title bar and sidebar, and a
+// floating dock with app icons, painted from the current theme so it matches
+// the actual desktop components rather than a generic illustration.
+class DesktopOverlay : public View
+{
+protected:
+    void paint(Painter& painter) override
+    {
+        const Theme& theme = Theme::current();
+        const RectF inner = localRect();
+        const bool dark = theme.darkMode;
+        const double width = inner.width;
+        const double height = inner.height;
+        const Color ink = dark ? Color::rgb(0xF2F4F8) : Color::rgb(0x2A303C);
+
+        // Menu bar across the top.
+        const double barHeight = std::max(4.0, height * 0.10);
+        painter.fillRect({inner.x, inner.y, width, barHeight},
+                         dark ? Color::rgb(0x1D222B).withAlpha(0.62)
+                              : Color::rgb(0xFFFFFF).withAlpha(0.58));
+        painter.fillRect({inner.x, inner.y + barHeight - 0.5, width, 0.5}, ink.withAlpha(0.10));
+        const double mark = std::max(2.0, std::min(barHeight * 0.46, 4.0));
+        painter.fillRoundedRect({inner.x + width * 0.04, inner.y + (barHeight - mark) / 2, mark, mark},
+                                mark * 0.30, theme.highlight);
+        const double dashH = std::max(0.9, barHeight * 0.17);
+        painter.fillRoundedRect({inner.x + width * 0.10, inner.y + (barHeight - dashH) / 2, width * 0.09, dashH},
+                                dashH / 2, ink.withAlpha(0.72));
+        painter.fillRoundedRect({inner.x + width * 0.215, inner.y + (barHeight - dashH) / 2, width * 0.06, dashH},
+                                dashH / 2, ink.withAlpha(0.42));
+        // Status cluster: signal bars, battery outline.
+        for (int i = 0; i < 3; ++i) {
+            const double h = barHeight * (0.18 + i * 0.08);
+            painter.fillRoundedRect({inner.right() - width * 0.20 + i * barHeight * 0.17,
+                                     inner.y + barHeight * 0.55 - h,
+                                     std::max(0.8, barHeight * 0.10), h},
+                                    barHeight * 0.05, ink.withAlpha(0.72));
+        }
+        painter.drawRoundedRect({inner.right() - width * 0.10, inner.y + barHeight * 0.28,
+                                 width * 0.055, barHeight * 0.44},
+                                {barHeight * 0.12, 0, Corners::Circular}, Color {0, 0, 0, 0},
+                                painter.borderWidth(1), ink.withAlpha(0.72));
+
+        // Application window with title bar, sidebar and content.
+        const double winW = width * 0.60;
+        const double winH = height * 0.56;
+        const RectF window{inner.x + width * 0.08, inner.y + barHeight + height * 0.10, winW, winH};
+        const double winRadius = std::min(7.0, winH * 0.11);
+        painter.drawShadow(window, winRadius, 3.5, Color::rgb(0).withAlpha(dark ? 0.42 : 0.18), {0, 1.5});
+        const Color surface = dark ? Color::rgb(0x262B34) : Color::rgb(0xFFFFFF);
+        painter.fillRoundedRect(window, winRadius, surface, themeCorners());
+        painter.strokeRoundedRect(window.adjusted(0.5, 0.5, -0.5, -0.5), winRadius - 0.5,
+                                  ink.withAlpha(dark ? 0.18 : 0.10), painter.borderWidth(1), themeCorners());
+
+        painter.save();
+        painter.clipRoundedRect(window, winRadius, themeCorners());
+        const double titleH = std::max(6.0, winH * 0.18);
+        painter.fillRect({window.x, window.y, winW, titleH}, dark ? Color::rgb(0x2D333E) : Color::rgb(0xF3F5F9));
+        painter.fillRect({window.x, window.y + titleH - 0.5, winW, 0.5}, ink.withAlpha(0.10));
+        const double dot = std::max(1.4, titleH * 0.24);
+        const Color dots[] = {Color::rgb(0xFF5F57), Color::rgb(0xFEBC2E), Color::rgb(0x28C840)};
+        for (int i = 0; i < 3; ++i) {
+            painter.fillEllipse({window.x + winW * 0.045 + i * dot * 2.2,
+                                 window.y + (titleH - dot) / 2, dot, dot}, dots[i]);
+        }
+        painter.fillRoundedRect({window.x + winW * 0.40, window.y + titleH * 0.36,
+                                 winW * 0.20, std::max(1.2, titleH * 0.24)},
+                                titleH * 0.12, ink.withAlpha(0.42));
+
+        const double sidebarW = winW * 0.25;
+        painter.fillRect({window.x, window.y + titleH, sidebarW, winH - titleH},
+                         ink.withAlpha(dark ? 0.06 : 0.045));
+        const double lineH = std::max(1.0, winH * 0.032);
+        const double pad = winW * 0.045;
+        // Sidebar rows, the first selected in the accent colour.
+        painter.fillRoundedRect({window.x + pad * 0.6, window.y + titleH + winH * 0.08,
+                                 sidebarW - pad * 1.2, std::max(2.2, winH * 0.075)},
+                                winH * 0.035, theme.highlight.withAlpha(0.30));
+        for (int i = 1; i < 4; ++i) {
+            painter.fillRoundedRect({window.x + pad * 0.6,
+                                     window.y + titleH + winH * (0.08 + i * 0.10),
+                                     sidebarW * 0.62, lineH},
+                                    lineH / 2, ink.withAlpha(0.22));
+        }
+        const double contentX = window.x + sidebarW + pad;
+        const double contentW = winW - sidebarW - 2 * pad;
+        painter.fillRoundedRect({contentX, window.y + titleH + winH * 0.10,
+                                 contentW * 0.50, std::max(1.6, winH * 0.055)},
+                                winH * 0.028, ink.withAlpha(0.60));
+        painter.fillRoundedRect({contentX, window.y + titleH + winH * 0.23,
+                                 contentW * 0.86, lineH}, lineH / 2, ink.withAlpha(0.20));
+        painter.fillRoundedRect({contentX, window.y + titleH + winH * 0.32,
+                                 contentW * 0.72, lineH}, lineH / 2, ink.withAlpha(0.16));
+        painter.fillRoundedRect({contentX, window.y + titleH + winH * 0.41,
+                                 contentW * 0.78, lineH}, lineH / 2, ink.withAlpha(0.16));
+        const RectF button{contentX, window.y + titleH + winH * 0.62,
+                           std::max(12.0, contentW * 0.36), std::max(4.5, winH * 0.14)};
+        painter.fillRoundedRect(button, button.height / 2, theme.highlight);
+        painter.fillRoundedRect({button.x + button.width * 0.26, button.y + button.height * 0.38,
+                                 button.width * 0.48, std::max(1.0, button.height * 0.24)},
+                                button.height * 0.12, Color::rgb(0xFFFFFF).withAlpha(0.92));
+        painter.restore();
+
+        // Floating dock with four app tiles.
+        const double dockW = width * 0.44;
+        const double dockH = std::max(7.0, height * 0.125);
+        const RectF dock{inner.x + (width - dockW) / 2, inner.bottom() - dockH - std::max(2.0, height * 0.035),
+                         dockW, dockH};
+        const double dockR = dockH * 0.42;
+        painter.drawShadow(dock, dockR, 3.0, Color::rgb(0).withAlpha(dark ? 0.40 : 0.18), {0, 1.5});
+        painter.fillRoundedRect(dock, dockR,
+                                dark ? Color::rgb(0x2A2F39).withAlpha(0.82)
+                                     : Color::rgb(0xFFFFFF).withAlpha(0.78),
+                                themeCorners());
+        painter.strokeRoundedRect(dock.adjusted(0.5, 0.5, -0.5, -0.5), dockR - 0.5,
+                                  ink.withAlpha(dark ? 0.22 : 0.12), painter.borderWidth(1), themeCorners());
+        const Color appColors[] = {theme.highlight, Color::rgb(0xFF9F0A), Color::rgb(0x34C759),
+                                   Color::rgb(0xBF5AF2)};
+        const double icon = dockH * 0.56;
+        const double iconGap = dockH * 0.20;
+        double x = dock.x + (dockW - (4 * icon + 3 * iconGap)) / 2;
+        const double y = dock.y + (dockH - icon) / 2;
+        for (int i = 0; i < 4; ++i) {
+            const RectF tile{x, y, icon, icon};
+            painter.fillRoundedRect(tile, icon * 0.26, appColors[i]);
+            // A small white glyph mark, like an app icon.
+            painter.fillRoundedRect({x + icon * 0.28, y + icon * 0.28, icon * 0.44, icon * 0.44},
+                                    icon * 0.10, Color::rgb(0xFFFFFF).withAlpha(0.88));
+            x += icon + iconGap;
+        }
+    }
+};
+
+// The selected screen: a monitor whose inside shows the real desktop
+// wallpaper behind realistic desktop components, drawn at the real aspect
+// ratio and rotation, with the stand below.
 class DisplayPreview : public View
 {
 public:
+    DisplayPreview()
+    {
+        m_wallpaper = addChild<ImageView>();
+        m_wallpaper->setFillMode(ImageView::FillMode::PreserveAspectCrop);
+        m_wallpaper->setVisible(false);
+        m_overlay = addChild<DesktopOverlay>();
+        m_frame = addChild<Frame>();
+    }
+
     void setDisplay(const std::string& resolution, int rotation)
     {
         if (m_resolution == resolution && m_rotation == rotation)
             return;
         m_resolution = resolution;
         m_rotation = rotation;
+        requestLayout();
+        requestPaint();
+    }
+
+    void setBackground(const std::string& path, const std::string& color, bool imageSelected)
+    {
+        if (m_imageSelected != imageSelected || m_colorText != color) {
+            m_imageSelected = imageSelected;
+            m_colorText = color;
+            requestPaint();
+        }
+        if (imageSelected && m_path != path) {
+            m_path = path;
+            m_wallpaper->setSource(path);
+        }
+        m_wallpaper->setVisible(imageSelected && !path.empty());
         requestPaint();
     }
 
     SizeF sizeHint() const override { return {196, 112}; }
 
 protected:
+    void layout() override
+    {
+        const RectF screen = screenRect();
+        const RectF inner = screen.adjusted(3, 3, -3, -3);
+        const double innerRadius = std::max(2.0, kScreenRadius - 3);
+        m_wallpaper->setCornerRadius(innerRadius, themeCorners());
+        m_wallpaper->setGeometry(inner);
+        m_overlay->setGeometry(inner);
+        m_frame->setGeometry(screen);
+        m_frame->setRadius(kScreenRadius);
+    }
+
     void paint(Painter& painter) override
     {
         const Theme& theme = Theme::current();
+        const RectF screen = screenRect();
+        const RectF inner = screen.adjusted(3, 3, -3, -3);
+        painter.drawShadow(screen, kScreenRadius, 8,
+                           Color::rgb(0).withAlpha(theme.darkMode ? 0.45 : 0.16), {0, 3});
+        painter.fillRoundedRect(screen, kScreenRadius,
+                                LinearGradient::vertical(screen,
+                                                         theme.darkMode ? Color::rgb(0x2B303A) : Color::rgb(0xFFFFFF),
+                                                         theme.darkMode ? Color::rgb(0x171B22) : Color::rgb(0xE7ECF4)),
+                                themeCorners());
+        if (!m_wallpaper->isVisible()) {
+            if (!m_imageSelected)
+                painter.fillRoundedRect(inner, std::max(2.0, kScreenRadius - 3), parseColor(m_colorText),
+                                        themeCorners());
+            else
+                painter.fillRoundedRect(inner, std::max(2.0, kScreenRadius - 3),
+                                        LinearGradient::vertical(inner, theme.highlight.lighter(1.55),
+                                                                 theme.highlight.darker(1.15)),
+                                        themeCorners());
+        }
+        // Stand and foot.
+        const double cx = geometry().width / 2;
+        painter.fillRoundedRect({cx - 9, screen.bottom() + 1, 18, 9}, 2,
+                                theme.text.withAlpha(theme.darkMode ? 0.30 : 0.18));
+        painter.fillRoundedRect({cx - 30, screen.bottom() + 8, 60, 4}, 2,
+                                theme.text.withAlpha(theme.darkMode ? 0.30 : 0.18));
+    }
+
+private:
+    static constexpr double kScreenRadius = 8;
+
+    static Color parseColor(const std::string& text)
+    {
+        if (text.size() != 7 || text[0] != '#')
+            return Color::rgb(0x2B8ADA);
+        try {
+            return Color::rgb(uint32_t(std::stoul(text.substr(1), nullptr, 16)));
+        } catch (...) {
+            return Color::rgb(0x2B8ADA);
+        }
+    }
+
+    RectF screenRect() const
+    {
         const RectF bounds = localRect();
         double aspect = 16.0 / 9.0;
         const auto times = m_resolution.find(" \u00d7 ");
@@ -126,55 +342,35 @@ protected:
             sh = maxH;
             sw = sh * aspect;
         }
-        const double sx = (bounds.width - sw) / 2;
-        const double sy = 4 + (maxH - sh) / 2;
-        const RectF screen{sx, sy, sw, sh};
-        const double radius = 8;
-
-        painter.drawShadow(screen, radius, 8, Color::rgb(0).withAlpha(theme.darkMode ? 0.45 : 0.16), {0, 3});
-        painter.fillRoundedRect(screen, radius,
-                                LinearGradient::vertical(screen,
-                                                         theme.darkMode ? Color::rgb(0x2B303A) : Color::rgb(0xFFFFFF),
-                                                         theme.darkMode ? Color::rgb(0x171B22) : Color::rgb(0xE7ECF4)),
-                                themeCorners());
-
-        painter.save();
-        painter.clipRoundedRect(screen.adjusted(3, 3, -3, -3), std::max(2.0, radius - 3), themeCorners());
-        const RectF inner = screen.adjusted(3, 3, -3, -3);
-        painter.fillRoundedRect(inner, 0, LinearGradient::vertical(inner, theme.highlight.lighter(1.45),
-                                                                   theme.highlight.darker(1.2)));
-        painter.fillEllipse({inner.x + inner.width * 0.05, inner.y - inner.height * 0.3,
-                             inner.width * 0.55, inner.height * 1.0},
-                            Color::rgb(0xFFFFFF).withAlpha(theme.darkMode ? 0.10 : 0.22));
-        // A tiny window and dock, so the preview reads as a desktop.
-        const RectF mini{inner.x + inner.width * 0.20, inner.y + inner.height * 0.20,
-                         inner.width * 0.58, inner.height * 0.52};
-        painter.fillRoundedRect(mini, 4, Color::rgb(0xFFFFFF).withAlpha(theme.darkMode ? 0.20 : 0.72));
-        painter.fillRoundedRect({mini.x + 7, mini.y + 8, mini.width * 0.44, 2.5}, 1.25,
-                                Color::rgb(0xFFFFFF).withAlpha(0.75));
-        painter.fillRoundedRect({mini.x + 7, mini.y + 15, mini.width * 0.62, 2}, 1,
-                                Color::rgb(0xFFFFFF).withAlpha(0.45));
-        const RectF dock{inner.x + inner.width * 0.30, inner.bottom() - 13, inner.width * 0.40, 7};
-        painter.fillRoundedRect(dock, 3.5, Color::rgb(0xFFFFFF).withAlpha(theme.darkMode ? 0.26 : 0.66));
-        for (int i = 0; i < 3; ++i)
-            painter.fillEllipse({dock.x + 6 + i * 9, dock.y + 1.8, 3.4, 3.4},
-                                i == 0 ? theme.highlight : Color::rgb(0xFFFFFF).withAlpha(0.65));
-        painter.restore();
-
-        painter.strokeRoundedRect(screen.adjusted(0.5, 0.5, -0.5, -0.5), radius - 0.5,
-                                  theme.text.withAlpha(theme.darkMode ? 0.24 : 0.12),
-                                  painter.borderWidth(1), themeCorners());
-        // Stand and foot.
-        const double cx = bounds.width / 2;
-        painter.fillRoundedRect({cx - 9, screen.bottom() + 1, 18, 9}, 2,
-                                theme.text.withAlpha(theme.darkMode ? 0.30 : 0.18));
-        painter.fillRoundedRect({cx - 30, screen.bottom() + 8, 60, 4}, 2,
-                                theme.text.withAlpha(theme.darkMode ? 0.30 : 0.18));
+        return {(bounds.width - sw) / 2, 4 + (maxH - sh) / 2, sw, sh};
     }
 
-private:
+    class Frame : public View
+    {
+    public:
+        void setRadius(double radius) { m_radius = radius; }
+
+    protected:
+        void paint(Painter& painter) override
+        {
+            const Theme& theme = Theme::current();
+            painter.strokeRoundedRect(localRect().adjusted(0.5, 0.5, -0.5, -0.5), m_radius - 0.5,
+                                      theme.text.withAlpha(theme.darkMode ? 0.24 : 0.12),
+                                      painter.borderWidth(1), themeCorners());
+        }
+
+    private:
+        double m_radius = 8;
+    };
+
+    ImageView* m_wallpaper = nullptr;
+    DesktopOverlay* m_overlay = nullptr;
+    Frame* m_frame = nullptr;
     std::string m_resolution;
     int m_rotation = 1;
+    std::string m_path;
+    std::string m_colorText;
+    bool m_imageSelected = true;
 };
 
 // A row whose control spans half of it, as the Qt version's RowSlider and
@@ -306,6 +502,7 @@ public:
         m_subscriptions.push_back(m_screen.outputModel().changed.connect([this] { updateScreens(); }));
         m_subscriptions.push_back(m_brightness.changed.connect([this] { updateBrightness(); }));
         m_subscriptions.push_back(m_nightLight.changed.connect([this] { updateNightLight(); }));
+        m_subscriptions.push_back(m_appearance.changed.connect([this] { updateHero(); }));
         updateScreens();
         updateNightLight();
     }
@@ -393,6 +590,8 @@ private:
         m_heroName->setText(name);
         m_heroSubtitle->setText(model.isEnabled(row) ? tr("Enabled") : tr("Disabled"));
         m_preview->setDisplay(resolution, model.rotation(row));
+        m_preview->setBackground(m_appearance.wallpaper(), m_appearance.backgroundColor(),
+                                 m_appearance.backgroundType() == 0);
         m_resolutionChip->setText(resolution.empty() ? tr("Unknown") : resolution);
         m_refreshChip->setText(refresh.empty() ? tr("Unknown") : refresh);
         m_refreshChip->setVisible(!refresh.empty());
@@ -695,6 +894,7 @@ private:
         m_to->setMinutes(m_nightLight.customEnd());
     }
 
+    Lingmo::appearance::Appearance m_appearance;
     Screen m_screen;
     NightLight m_nightLight;
     Brightness m_brightness;

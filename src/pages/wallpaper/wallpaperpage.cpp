@@ -114,12 +114,6 @@ private:
     Color m_color = Color::rgb(0x2B8ADA);
 };
 
-std::string fileName(const std::string& path)
-{
-    const auto slash = path.find_last_of('/');
-    return slash == std::string::npos ? path : path.substr(slash + 1);
-}
-
 class WallpaperPage : public Page
 {
 public:
@@ -233,8 +227,6 @@ private:
         RowLayout* chips = text->addChild<RowLayout>();
         chips->setSpacing(metrics::s);
         chips->setLayoutHints({.fillWidth = true, .margins = {0, metrics::xs, 0, 0}});
-        m_modeChip = chips->addChild<HeroChip>();
-        m_modeChip->setName("wallpaper:chip-mode");
         m_countChip = chips->addChild<HeroChip>();
         m_countChip->setName("wallpaper:chip-count");
         m_countChip->setTone(Theme::current().disabledText.lighter(1.6));
@@ -313,16 +305,11 @@ private:
 
         m_preview->setCurrent(current, imageSelected, color);
         if (imageSelected) {
-            const std::string name = fileName(current);
-            m_currentLabel->setText(name.empty() ? tr("No wallpaper selected") : name);
+            m_currentLabel->setText(tr("Picture"));
             m_currentSubtitle->setText(tr("Shown on the desktop, the lock screen and the login window"));
-            m_modeChip->setText(tr("Picture"));
-            m_modeChip->setTone(accent::blue);
         } else {
             m_currentLabel->setText(tr("Solid color"));
             m_currentSubtitle->setText(color.empty() ? tr("No color selected") : color);
-            m_modeChip->setText(tr("Color"));
-            m_modeChip->setTone(accent::orange);
         }
         const size_t total = userWallpapers.size() + wallpapers::system().size();
         m_countChip->setText(trn("{n} wallpaper", "{n} wallpapers", total));
@@ -335,7 +322,6 @@ private:
     BackgroundPreview* m_preview = nullptr;
     Label* m_currentLabel = nullptr;
     Label* m_currentSubtitle = nullptr;
-    HeroChip* m_modeChip = nullptr;
     HeroChip* m_countChip = nullptr;
     WallpaperGrid* m_user;
     WallpaperGrid* m_system;

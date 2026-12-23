@@ -45,9 +45,10 @@ static double speedForStep(int step)
 
 namespace {
 
-// A schematic mouse: the primary button takes the accent, the wheel sits
-// between the buttons, and the side the primary button is on follows the
-// left-handed setting.
+// A realistic mouse drawn from the real settings: the primary button takes
+// the accent side for the left-handed setting, the wheel arrow follows
+// natural scrolling, and clicking a button on the drawing lights it up while
+// the pointer is held down.
 class MousePreview : public View
 {
 public:
@@ -61,6 +62,7 @@ public:
     }
 
     SizeF sizeHint() const override { return {150, 108}; }
+    bool acceptsPointer() const override { return true; }
 
 protected:
     void paint(Painter& painter) override
@@ -75,23 +77,37 @@ protected:
         painter.drawShadow(body, radius, 10, Color::rgb(0).withAlpha(theme.darkMode ? 0.45 : 0.16), {0, 4});
         painter.fillRoundedRect(body, radius,
                                 LinearGradient::vertical(body,
-                                                         theme.darkMode ? Color::rgb(0x343A46) : Color::rgb(0xFFFFFF),
-                                                         theme.darkMode ? Color::rgb(0x1D222B) : Color::rgb(0xE6EBF3)),
+                                                         theme.darkMode ? Color::rgb(0x3A404C) : Color::rgb(0xFFFFFF),
+                                                         theme.darkMode ? Color::rgb(0x1D222B) : Color::rgb(0xE4E9F1)),
                                 themeCorners());
 
-        // The two buttons share the top third, split down the middle.
         const RectF buttons{body.x + 3, body.y + 3, w - 6, h * 0.36};
+        const RectF left{buttons.x, buttons.y, buttons.width / 2, buttons.height};
+        const RectF right{buttons.x + buttons.width / 2, buttons.y, buttons.width / 2, buttons.height};
+        const RectF wheel{body.x + w / 2 - 4, buttons.y + 9, 8, 18};
+        // The physical left button is primary unless the mouse is left-handed.
+        const int primary = m_leftHanded ? 2 : 0;
+        const Color idle = theme.highlight.withAlpha(theme.darkMode ? 0.30 : 0.16);
+        const Color active = theme.highlight.withAlpha(theme.darkMode ? 0.85 : 0.80);
+
         painter.save();
         painter.clipRoundedRect(body.adjusted(3, 3, -3, -3), radius - 3, themeCorners());
-        const RectF primary = m_leftHanded ? RectF{buttons.x + buttons.width / 2, buttons.y, buttons.width / 2, buttons.height}
-                                           : RectF{buttons.x, buttons.y, buttons.width / 2, buttons.height};
-        painter.fillRect(primary, theme.highlight.withAlpha(theme.darkMode ? 0.55 : 0.30));
-        painter.fillRect({body.x + w / 2 - 0.5, buttons.y, 1, buttons.height}, theme.text.withAlpha(0.10));
-        painter.fillRect({buttons.x, buttons.y + buttons.height - 0.5, buttons.width, 1}, theme.text.withAlpha(0.10));
-        // Scroll wheel and a small direction mark on it.
-        const RectF wheel{body.x + w / 2 - 4, buttons.y + 9, 8, 18};
-        painter.fillRoundedRect(wheel, 4, theme.text.withAlpha(theme.darkMode ? 0.55 : 0.32));
-        const Color arrow = Color::rgb(0xFFFFFF).withAlpha(0.9);
+        const auto fillButton = [&](const RectF& area, int button) {
+            if (m_pressed == button)
+                painter.fillRect(area, active);
+            else if (button == primary)
+                painter.fillRect(area, idle);
+        };
+        fillButton(left, 0);
+        fillButton(right, 2);
+        if (m_pressed == 1)
+            painter.fillRoundedRect(wheel, 4, active);
+        painter.fillRect({body.x + w / 2 - 0.5, buttons.y, 1, buttons.height}, theme.text.withAlpha(0.12));
+        painter.fillRect({buttons.x, buttons.y + buttons.height - 0.5, buttons.width, 1}, theme.text.withAlpha(0.12));
+        if (m_pressed != 1)
+            painter.fillRoundedRect(wheel, 4, theme.text.withAlpha(theme.darkMode ? 0.55 : 0.30));
+        // Scroll wheel with a small direction mark on it.
+        const Color arrow = Color::rgb(0xFFFFFF).withAlpha(0.92);
         const double ax = wheel.x + wheel.width / 2;
         const double ay = wheel.y + wheel.height / 2;
         if (m_naturalScroll) {
@@ -101,15 +117,59 @@ protected:
             painter.drawLine({ax - 2.5, ay - 2}, {ax, ay + 1}, arrow, 1.4);
             painter.drawLine({ax, ay + 1}, {ax + 2.5, ay - 2}, arrow, 1.4);
         }
+        // A soft highlight down the back of the shell, like glossy plastic.
+        painter.fillRoundedRect({body.x + w * 0.18, body.y + h * 0.44, w * 0.14, h * 0.42},
+                                w * 0.07, Color::rgb(0xFFFFFF).withAlpha(theme.darkMode ? 0.10 : 0.42));
         painter.restore();
+
         painter.strokeRoundedRect(body.adjusted(0.5, 0.5, -0.5, -0.5), radius - 0.5,
                                   theme.text.withAlpha(theme.darkMode ? 0.24 : 0.12),
                                   painter.borderWidth(1), themeCorners());
     }
 
+    void pointerPress(const PointerEvent& event) override
+    {
+        if (event.button == MouseButton::Right) {
+            m_pressed = 2;
+            requestPaint();
+            return;
+        }
+        if (event.button != MouseButton::Left)
+            return;
+        const RectF bounds = localRect();
+        const double w = 58;
+        const double h = 88;
+        const RectF body{(bounds.width - w) / 2, (bounds.height - h) / 2, w, h};
+        const RectF buttons{body.x + 3, body.y + 3, w - 6, h * 0.36};
+        const RectF wheel{body.x + w / 2 - 4, buttons.y + 9, 8, 18};
+        int pressed = -1;
+        if (wheel.contains(event.position)) {
+            pressed = 1;
+        } else if (buttons.contains(event.position)) {
+            pressed = event.position.x < body.x + w / 2 ? 0 : 2;
+        } else if (body.contains(event.position)) {
+            // The palm rest stands for the primary button.
+            pressed = m_leftHanded ? 2 : 0;
+        }
+        if (pressed != m_pressed) {
+            m_pressed = pressed;
+            requestPaint();
+        }
+    }
+
+    void pointerRelease(const PointerEvent& event) override
+    {
+        (void)event;
+        if (m_pressed != -1) {
+            m_pressed = -1;
+            requestPaint();
+        }
+    }
+
 private:
     bool m_leftHanded = false;
     bool m_naturalScroll = false;
+    int m_pressed = -1;
 };
 
 class MousePage : public Page

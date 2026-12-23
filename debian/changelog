@@ -1,3 +1,17 @@
+lingmo-settings (5.2.10+lingmo5u1) unstable; urgency=medium
+
+  * Refine the Wallpaper, Display and input device visuals. Wallpaper no
+    longer shows the wallpaper file name, only Picture or Solid color with
+    its description and count. The Display preview now uses the real current
+    wallpaper behind realistic menu bar, window and dock components matching
+    the desktop. Mouse, Keyboard and Touchpad use realistic drawings: the
+    mouse lights the pressed button while clicked, the keyboard is a labelled
+    live key view that highlights keys pressed on the physical keyboard or
+    held on the view in the accent colour, and the touchpad is a glass
+    clickpad with metal rim, reflection and fingertips.
+
+ -- Lingmo OS Team <team@lingmo.org>  Wed, 23 Dec 2026 12:05:00 +0800
+
 lingmo-settings (5.2.9+lingmo5u1) unstable; urgency=medium
 
   * Enrich and refresh the Wallpaper, Display, Mouse, Keyboard and Touchpad

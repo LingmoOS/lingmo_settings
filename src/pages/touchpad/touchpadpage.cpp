@@ -39,8 +39,9 @@ static constexpr double kDefaultScrollSpeed = 0.5;
 
 namespace {
 
-// A schematic touchpad: the pad surface with two fingertips and a swipe
-// trail, tinted by whether the pad is on.
+// A realistic touchpad: a glass clickpad set in a thin metallic rim, with a
+// soft reflection across the surface and two fingertips resting on it. It
+// dims while the pad is disabled.
 class TouchpadPreview : public View
 {
 public:
@@ -59,40 +60,57 @@ protected:
     {
         const Theme& theme = Theme::current();
         const RectF bounds = localRect();
-        const double w = 128;
-        const double h = 88;
+        const double w = 140;
+        const double h = 92;
         const RectF pad{(bounds.width - w) / 2, (bounds.height - h) / 2, w, h};
+        const double radius = 13;
         const Color ink = theme.highlight;
 
-        painter.drawShadow(pad, 12, 9, Color::rgb(0).withAlpha(theme.darkMode ? 0.42 : 0.14), {0, 3});
-        painter.fillRoundedRect(pad, 12,
-                                LinearGradient::vertical(pad,
-                                                         theme.darkMode ? Color::rgb(0x2E3440) : Color::rgb(0xF4F7FB),
-                                                         theme.darkMode ? Color::rgb(0x1A1F27) : Color::rgb(0xDDE4EE)),
+        // Chassis recess, then the thin metal rim around the glass surface.
+        painter.drawShadow(pad, radius, 10, Color::rgb(0).withAlpha(theme.darkMode ? 0.48 : 0.16), {0, 3});
+        const Color rimTop = theme.darkMode ? Color::rgb(0x555C69) : Color::rgb(0xFFFFFF);
+        const Color rimBottom = theme.darkMode ? Color::rgb(0x2A2F38) : Color::rgb(0xC9D0DB);
+        painter.fillRoundedRect(pad, radius, LinearGradient::vertical(pad, rimTop, rimBottom), themeCorners());
+        const RectF glass = pad.adjusted(1.5, 1.5, -1.5, -1.5);
+        painter.fillRoundedRect(glass, radius - 1.5,
+                                LinearGradient::vertical(glass,
+                                                         theme.darkMode ? Color::rgb(0x262B34) : Color::rgb(0xF2F4F8),
+                                                         theme.darkMode ? Color::rgb(0x171B21) : Color::rgb(0xDDE2EA)),
                                 themeCorners());
-        painter.strokeRoundedRect(pad.adjusted(0.5, 0.5, -0.5, -0.5), 11.5,
-                                  theme.text.withAlpha(theme.darkMode ? 0.26 : 0.12),
-                                  painter.borderWidth(1), themeCorners());
-        // The gesture surface: a soft accent wash across the lower half.
+
         painter.save();
-        painter.clipRoundedRect(pad.adjusted(2, 2, -2, -2), 10, themeCorners());
-        painter.fillEllipse({pad.x + pad.width * 0.05, pad.y + pad.height * 0.42,
-                             pad.width * 0.9, pad.height * 0.9},
-                            ink.withAlpha(m_enabled ? (theme.darkMode ? 0.28 : 0.16) : 0.06));
-        // Swipe trail.
-        for (int i = 0; i < 3; ++i) {
-            const double y = pad.y + pad.height * (0.28 + i * 0.09);
-            painter.fillRoundedRect({pad.x + pad.width * (0.18 + i * 0.04), y,
-                                     pad.width * (0.30 - i * 0.05), 2},
-                                    1, ink.withAlpha(m_enabled ? 0.5 - i * 0.12 : 0.18));
-        }
-        // Two fingertips.
+        painter.clipRoundedRect(glass, radius - 1.5, themeCorners());
+        // Glass reflection: a broad diagonal band across the top-left.
+        const RectF sheen{glass.x - glass.width * 0.15, glass.y - glass.height * 0.55,
+                          glass.width * 0.85, glass.height * 1.25};
+        painter.fillRoundedRect(sheen, glass.height * 0.6,
+                                LinearGradient::vertical(sheen,
+                                                         Color::rgb(0xFFFFFF).withAlpha(theme.darkMode ? 0.07 : 0.55),
+                                                         Color::rgb(0xFFFFFF).withAlpha(0.0)),
+                                themeCorners());
+        // Soft inset shading along the top and bottom edges of the glass.
+        painter.fillRoundedRect({glass.x, glass.y, glass.width, 5}, 2,
+                                Color::rgb(0).withAlpha(theme.darkMode ? 0.22 : 0.06));
+        painter.fillRoundedRect({glass.x, glass.bottom() - 5, glass.width, 5}, 2,
+                                Color::rgb(0xFFFFFF).withAlpha(theme.darkMode ? 0.04 : 0.45));
+
+        // Two fingertips resting on the surface.
         const Color finger = m_enabled ? ink : theme.disabledText;
-        painter.fillEllipse({pad.x + pad.width * 0.56, pad.y + pad.height * 0.48, 20, 20},
-                            finger.withAlpha(theme.darkMode ? 0.42 : 0.30));
-        painter.fillEllipse({pad.x + pad.width * 0.66, pad.y + pad.height * 0.34, 18, 18},
-                            finger.withAlpha(theme.darkMode ? 0.30 : 0.20));
+        const double alpha = m_enabled ? (theme.darkMode ? 0.34 : 0.24) : 0.14;
+        painter.fillEllipse({pad.x + pad.width * 0.44, pad.y + pad.height * 0.46, 24, 24},
+                            finger.withAlpha(alpha * 0.55));
+        painter.fillEllipse({pad.x + pad.width * 0.47, pad.y + pad.height * 0.43, 17, 17},
+                            finger.withAlpha(alpha));
+        painter.fillEllipse({pad.x + pad.width * 0.63, pad.y + pad.height * 0.34, 15, 15},
+                            finger.withAlpha(alpha * 0.8));
         painter.restore();
+
+        // A hairline where the click zones meet along the bottom edge.
+        painter.drawHorizontalLine(glass.x + 14, glass.bottom() - 1, glass.width - 28,
+                                   theme.text.withAlpha(theme.darkMode ? 0.16 : 0.10), painter.borderWidth(1));
+        painter.strokeRoundedRect(pad.adjusted(0.5, 0.5, -0.5, -0.5), radius - 0.5,
+                                  theme.text.withAlpha(theme.darkMode ? 0.28 : 0.14),
+                                  painter.borderWidth(1), themeCorners());
     }
 
 private:
