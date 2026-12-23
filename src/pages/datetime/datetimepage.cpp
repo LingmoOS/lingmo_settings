@@ -17,9 +17,8 @@
 #include "pages/datetime/timezonemap.h"
 #include "ui/cell_layout.h"
 #include "ui/label.h"
-#include "ui/glyph_run.h"
 #include "ui/painter.h"
-#include "ui/text_layout.h"
+#include "ui/path.h"
 #include "ui/theme.h"
 #include "widgets/card.h"
 #include "widgets/hero.h"
@@ -38,13 +37,23 @@ namespace settings {
 
 namespace {
 
-// An analog clock face showing the real local time, drawn in the same style
-// as the desktop clock widget: a circular white face with minute and hour
-// ticks, hour numerals, ink hands with rounded ends and an accent second hand
-// that sweeps continuously.
+// An analog clock face showing the real local time. The face, ticks, hands
+// and numerals follow the system clock widget (lingmo-filemanager's
+// clockwidget.cpp) so the two read as the same clock; the second hand sweeps
+// continuously instead of ticking once a second.
 class ClockFace : public View
 {
 public:
+    ClockFace()
+    {
+        for (int i = 0; i < 12; ++i) {
+            Label* numeral = addChild<Label>(std::to_string(i + 1));
+            numeral->setTextAlignment(Label::TextAlignment::Center);
+            numeral->setVerticallyCentered(true);
+            m_numerals[i] = numeral;
+        }
+    }
+
     // Seconds since local midnight, fractional so the second hand sweeps.
     void setTime(double secondsOfDay)
     {
@@ -54,86 +63,82 @@ public:
         requestPaint();
     }
 
-    SizeF sizeHint() const override { return {100, 100}; }
+    SizeF sizeHint() const override { return {116, 116}; }
 
 protected:
+    void layout() override
+    {
+        const RectF bounds = localRect();
+        const double faceSize = std::min(bounds.width, bounds.height) - 16;
+        const double radius = faceSize / 2;
+        const double cx = bounds.x + bounds.width / 2;
+        const double cy = bounds.y + bounds.height / 2;
+        const double box = std::max(20.0, faceSize * 0.18);
+        const double numeralSize = faceSize * 0.10;
+        const Theme& theme = Theme::current();
+        for (int i = 0; i < 12; ++i) {
+            const double angle = ((i + 1) * 30.0 - 90.0) * M_PI / 180.0;
+            const double nx = cx + std::cos(angle) * radius * 0.72;
+            const double ny = cy + std::sin(angle) * radius * 0.72;
+            Label* numeral = m_numerals[i];
+            numeral->setFontSize(numeralSize);
+            numeral->setWeight(400);
+            numeral->setColor(ColorRecipe(theme.text));
+            numeral->setGeometry({nx - box / 2, ny - box / 2, box, box});
+        }
+    }
+
     void paint(Painter& painter) override
     {
         const Theme& theme = Theme::current();
         const RectF bounds = localRect();
-        const double size = std::min(bounds.width, bounds.height);
-        const double radius = size / 2;
-        const PointF centre{bounds.x + bounds.width / 2, bounds.y + bounds.height / 2};
-        const Color ink = theme.text;
-        const Color accent = theme.highlight;
+        const double faceSize = std::min(bounds.width, bounds.height) - 16;
+        const double radius = faceSize / 2;
+        const double cx = bounds.x + bounds.width / 2;
+        const double cy = bounds.y + bounds.height / 2;
+        const RectF face{cx - radius, cy - radius, faceSize, faceSize};
+        const bool dark = theme.darkMode;
+        const Color faceFill = dark ? Color::rgb(0x000000) : Color::rgb(0xFFFFFF);
+        const Color ink = dark ? Color::rgb(0xFFFFFF) : Color::rgb(0x161618);
+        const Color second = Color {255, 149, 0, 255}; // the widget's systemOrange
 
-        // White face with a hairline rim.
-        painter.fillEllipse({centre.x - radius, centre.y - radius, size, size}, theme.background);
-        painter.drawRoundedRect({centre.x - radius + 0.5, centre.y - radius + 0.5, size - 1, size - 1},
-                                {radius - 0.5, 0, Corners::Circular}, Color {0, 0, 0, 0},
-                                painter.borderWidth(1),
-                                ink.withAlpha(theme.darkMode ? 0.22 : 0.12));
+        painter.drawShadow(face, radius, dark ? 10.0 : 7.0,
+                           Color {0, 0, 0, uint8_t(dark ? 90 : 30)}, {0, 2});
+        painter.fillEllipse(face, faceFill);
+        Path rim;
+        rim.addEllipse(face);
+        painter.strokePath(rim, theme.text.withAlpha(dark ? 0.12 : 0.06), 1.0);
 
-        // Sixty minute ticks, the twelve hours longer and darker.
         for (int i = 0; i < 60; ++i) {
+            const double angle = i * M_PI / 30.0;
             const bool hour = i % 5 == 0;
-            const double angle = i * M_PI / 30;
-            const double inner = radius - (hour ? radius * 0.20 : radius * 0.12);
-            const double outer = radius - radius * 0.07;
-            painter.drawLine({centre.x + std::sin(angle) * inner, centre.y - std::cos(angle) * inner},
-                             {centre.x + std::sin(angle) * outer, centre.y - std::cos(angle) * outer},
-                             ink.withAlpha(hour ? 0.72 : 0.30),
-                             painter.borderWidth(hour ? 1.6 : 0.9));
+            const double inner = radius * (hour ? 0.80 : 0.87);
+            painter.drawLine({cx + std::sin(angle) * inner, cy - std::cos(angle) * inner},
+                             {cx + std::sin(angle) * radius * 0.96, cy - std::cos(angle) * radius * 0.96},
+                             ink.withAlpha(hour ? 0.62 : 0.28), (hour ? 2.0 : 1.0) * painter.scale());
         }
 
-        // Hour numerals, centred on their positions.
-        const double numeralRadius = radius * 0.70;
-        const FontSpec font{theme.fontFamily, std::max(6.0, size * 0.082), true, false};
-        const double scale = painter.scale();
-        for (int i = 1; i <= 12; ++i) {
-            const double angle = i * M_PI / 6;
-            const PointF at{centre.x + std::sin(angle) * numeralRadius,
-                            centre.y - std::cos(angle) * numeralRadius};
-            TextLayout layout(std::to_string(i), font, scale);
-            layout.setDefaultColor(ink.withAlpha(0.88));
-            layout.beginLayout();
-            layout.createLine(1e6, {0, 0});
-            layout.endLayout();
-            if (layout.lineCount() == 0)
-                continue;
-            const TextLayout::Line& line = layout.lineAt(0);
-            layout.draw(painter, {at.x - line.naturalTextWidth / 2,
-                                  at.y + (line.ascent - line.descent) / 2});
-        }
-
-        const auto hand = [&](double angle, double length, double width, Color color) {
-            const PointF tip{centre.x + std::sin(angle) * length,
-                             centre.y - std::cos(angle) * length};
-            painter.drawLine(centre, tip, color, width);
-            // Rounded ends.
-            painter.fillEllipse({tip.x - width / 2, tip.y - width / 2, width, width}, color);
-            painter.fillEllipse({centre.x - width / 2, centre.y - width / 2, width, width}, color);
-        };
         const double seconds = m_seconds;
-        const double hourAngle = std::fmod(seconds, 43200.0) / 43200.0 * 2 * M_PI;
-        const double minuteAngle = std::fmod(seconds, 3600.0) / 3600.0 * 2 * M_PI;
-        const double secondAngle = std::fmod(seconds, 60.0) / 60.0 * 2 * M_PI;
-        hand(hourAngle, radius * 0.44, radius * 0.105, ink.withAlpha(0.92));
-        hand(minuteAngle, radius * 0.66, radius * 0.075, ink.withAlpha(0.92));
-        // Second hand with a short tail, in the accent colour, and a ringed hub.
-        const PointF tail{centre.x - std::sin(secondAngle) * radius * 0.16,
-                          centre.y + std::cos(secondAngle) * radius * 0.16};
-        const PointF tip{centre.x + std::sin(secondAngle) * radius * 0.76,
-                         centre.y - std::cos(secondAngle) * radius * 0.76};
-        painter.drawLine(tail, tip, accent, std::max(1.0, radius * 0.035));
-        const double hub = radius * 0.105;
-        painter.fillEllipse({centre.x - hub, centre.y - hub, hub * 2, hub * 2}, accent);
-        const double inner = radius * 0.045;
-        painter.fillEllipse({centre.x - inner, centre.y - inner, inner * 2, inner * 2}, theme.background);
+        const double secondAngle = std::fmod(seconds, 60.0) * 6.0;
+        const double minuteAngle = std::fmod(seconds, 3600.0) / 60.0 * 6.0;
+        const double hourAngle = std::fmod(seconds, 43200.0) / 3600.0 * 30.0;
+        const auto hand = [&](double degrees, double length, double width, Color color) {
+            const double angle = (degrees - 90.0) * M_PI / 180.0;
+            painter.drawLine({cx, cy},
+                             {cx + std::cos(angle) * radius * length,
+                              cy + std::sin(angle) * radius * length},
+                             color, width * painter.scale());
+        };
+        hand(hourAngle, 0.45, 4.5, ink);
+        hand(minuteAngle, 0.68, 3.0, ink);
+        hand(secondAngle, 0.82, 1.4, second);
+        painter.fillEllipse({cx - 4, cy - 4, 8, 8}, second);
+        painter.fillEllipse({cx - 1.6, cy - 1.6, 3.2, 3.2}, faceFill);
     }
 
 private:
     double m_seconds = 0;
+    Label* m_numerals[12] = {};
 };
 
 class DateTimePage : public Page

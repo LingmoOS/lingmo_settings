@@ -1,3 +1,17 @@
+lingmo-settings (5.2.15+lingmo5u1) unstable; urgency=medium
+
+  * Rebuild the Date & Time clock from the real desktop clock widget
+    (lingmo-filemanager clockwidget.cpp): same white/black face with soft
+    shadow and rim, the same 60 minute ticks (inner 0.80/0.87, outer 0.96,
+    widths 2.0/1.0), Label numerals at radius 0.72 with size 0.10 of the
+    face and weight 400, the same hand lengths and widths (hour 0.45/4.5,
+    minute 0.68/3.0, second 0.82/1.4) and the systemOrange second hand with
+    an 8px hub and 3.2px face-coloured centre. The second hand keeps
+    sweeping from fractional seconds. The Desktop Widgets preview clock uses
+    the same metrics scaled down.
+
+ -- Lingmo OS Team <team@lingmo.org>  Wed, 23 Dec 2026 12:45:00 +0800
+
 lingmo-settings (5.2.14+lingmo5u1) unstable; urgency=medium
 
   * Style the Date & Time analog clock after the desktop clock widget: a

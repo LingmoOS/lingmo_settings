@@ -122,37 +122,27 @@ protected:
         std::tm tm{};
         localtime_r(&now, &tm);
         const double seconds = tm.tm_hour * 3600.0 + tm.tm_min * 60.0 + tm.tm_sec + fraction;
-        // Minute ticks, the hours longer and darker, as on the Date & Time clock.
+        // Same face as the clock widget and the Date & Time page, scaled down.
+        const double unit = faceR / 50.0;
         for (int i = 0; i < 60; ++i) {
-            const bool hour = i % 5 == 0;
             const double angle = i * M_PI / 30;
-            const double inner = faceR - faceR * (hour ? 0.18 : 0.12);
-            const double outer = faceR - faceR * 0.07;
+            const bool hour = i % 5 == 0;
+            const double inner = faceR * (hour ? 0.80 : 0.87);
             painter.drawLine({centre.x + std::sin(angle) * inner, centre.y - std::cos(angle) * inner},
-                             {centre.x + std::sin(angle) * outer, centre.y - std::cos(angle) * outer},
-                             ink.withAlpha(hour ? 0.68 : 0.30), hour ? 1.2 : 0.7);
+                             {centre.x + std::sin(angle) * faceR * 0.96, centre.y - std::cos(angle) * faceR * 0.96},
+                             ink.withAlpha(hour ? 0.62 : 0.28), (hour ? 2.0 : 1.0) * unit);
         }
-        const auto hand = [&](double angle, double length, double width, Color color) {
-            const PointF tip{centre.x + std::sin(angle) * length,
-                             centre.y - std::cos(angle) * length};
-            painter.drawLine(centre, tip, color, width);
-            painter.fillEllipse({tip.x - width / 2, tip.y - width / 2, width, width}, color);
-            painter.fillEllipse({centre.x - width / 2, centre.y - width / 2, width, width}, color);
+        const auto hand = [&](double degrees, double length, double width, Color color) {
+            const double angle = (degrees - 90.0) * M_PI / 180.0;
+            painter.drawLine(centre, {centre.x + std::cos(angle) * faceR * length,
+                                      centre.y + std::sin(angle) * faceR * length},
+                             color, width * unit);
         };
-        const double hourAngle = std::fmod(seconds, 43200.0) / 43200.0 * 2 * M_PI;
-        const double minuteAngle = std::fmod(seconds, 3600.0) / 3600.0 * 2 * M_PI;
-        const double secondAngle = std::fmod(seconds, 60.0) / 60.0 * 2 * M_PI;
-        hand(hourAngle, faceR * 0.44, faceR * 0.105, ink.withAlpha(0.92));
-        hand(minuteAngle, faceR * 0.66, faceR * 0.075, ink.withAlpha(0.92));
-        const PointF tail{centre.x - std::sin(secondAngle) * faceR * 0.16,
-                          centre.y + std::cos(secondAngle) * faceR * 0.16};
-        const PointF tip{centre.x + std::sin(secondAngle) * faceR * 0.76,
-                         centre.y - std::cos(secondAngle) * faceR * 0.76};
-        painter.drawLine(tail, tip, accent, std::max(0.9, faceR * 0.035));
-        const double hub = faceR * 0.105;
-        painter.fillEllipse({centre.x - hub, centre.y - hub, hub * 2, hub * 2}, accent);
-        const double inner = faceR * 0.045;
-        painter.fillEllipse({centre.x - inner, centre.y - inner, inner * 2, inner * 2}, cardSurface);
+        hand(std::fmod(seconds, 43200.0) / 3600.0 * 30.0, 0.45, 4.5, ink);
+        hand(std::fmod(seconds, 3600.0) / 60.0 * 6.0, 0.68, 3.0, ink);
+        hand(std::fmod(seconds, 60.0) * 6.0, 0.82, 1.4, accent);
+        painter.fillEllipse({centre.x - 4 * unit, centre.y - 4 * unit, 8 * unit, 8 * unit}, accent);
+        painter.fillEllipse({centre.x - 1.6 * unit, centre.y - 1.6 * unit, 3.2 * unit, 3.2 * unit}, cardSurface);
 
         // A wide calendar/notes card along the bottom.
         const RectF notes{bounds.x + 12, bounds.y + bounds.height - 12 - 30, bounds.width - 24, 30};
