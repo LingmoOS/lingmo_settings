@@ -1,3 +1,21 @@
+lingmo-settings (5.2.11+lingmo5u1) unstable; urgency=medium
+
+  * Enrich and refresh the Date & Time, Sound and Desktop Widgets pages
+    with the current card visual language while keeping the real backends.
+    Date & Time gains a hero with a live analog clock, localized time and
+    long date, and time zone, 24-hour and auto-sync chips, plus a titled
+    settings card with tinted row icons. Sound gains a hero with a speaker
+    whose waves follow the real volume and mute state, the current output
+    or input device name and type and volume/mute/type/count chips, with
+    sectioned sound effects and devices cards and type-coloured device row
+    icons. Desktop Widgets gains a hero preview of the weather, clock and
+    calendar widgets that follows the colour style and visibility setting,
+    with visibility, notification centre, style and weather city chips,
+    sectioned cards and tinted row icons. UI tests, Chinese translations,
+    design notes, version and changelogs are updated.
+
+ -- Lingmo OS Team <team@lingmo.org>  Wed, 23 Dec 2026 12:15:00 +0800
+
 lingmo-settings (5.2.10+lingmo5u1) unstable; urgency=medium
 
   * Refine the Wallpaper, Display and input device visuals. Wallpaper no
