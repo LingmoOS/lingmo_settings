@@ -61,14 +61,10 @@ protected:
         const double radius = size / 2;
         const PointF centre{face.x + radius, face.y + radius};
 
-        painter.drawShadow(face, radius, 9, Color::rgb(0).withAlpha(theme.darkMode ? 0.45 : 0.16), {0, 3});
-        painter.fillRoundedRect(face, radius, LinearGradient::vertical(face,
-                                                                     theme.darkMode ? Color::rgb(0x2D333E) : Color::rgb(0xFFFFFF),
-                                                                     theme.darkMode ? Color::rgb(0x1B2028) : Color::rgb(0xEDF1F7)),
-                                themeCorners());
-        painter.strokeRoundedRect(face.adjusted(0.5, 0.5, -0.5, -0.5), radius,
-                                  theme.text.withAlpha(theme.darkMode ? 0.26 : 0.12),
-                                  painter.borderWidth(1));
+        painter.fillRoundedRect(face, radius, theme.alternateBackground, themeCorners());
+        painter.strokeRoundedRect(face.adjusted(0.5, 0.5, -0.5, -0.5), radius - 0.5,
+                                  theme.text.withAlpha(theme.darkMode ? 0.24 : 0.14),
+                                  painter.borderWidth(1), themeCorners());
 
         // Twelve hour ticks, the quarters a little longer.
         for (int i = 0; i < 12; ++i) {
@@ -156,7 +152,6 @@ private:
     {
         m_hero = content()->addChild<HeroCard>();
         m_hero->setName("datetime:hero");
-        m_hero->setTone(accent::blue);
 
         RowLayout* row = m_hero->addChild<RowLayout>();
         row->setSpacing(metrics::l);

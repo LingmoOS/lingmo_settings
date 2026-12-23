@@ -83,13 +83,7 @@ protected:
         if (!m_imageSelected) {
             painter.fillRoundedRect(bounds, radius, m_color, themeCorners());
         } else if (m_path.empty()) {
-            painter.fillRoundedRect(bounds, radius,
-                                    LinearGradient::vertical(bounds, theme.highlight.lighter(1.7),
-                                                             theme.highlight.darker(1.15)),
-                                    themeCorners());
-            painter.fillEllipse({bounds.x + bounds.width * 0.12, bounds.y - bounds.height * 0.3,
-                                 bounds.width * 0.55, bounds.height * 1.0},
-                                Color::rgb(0xFFFFFF).withAlpha(theme.darkMode ? 0.06 : 0.16));
+            painter.fillRoundedRect(bounds, radius, theme.alternateBackground, themeCorners());
         }
         painter.strokeRoundedRect(bounds.adjusted(0.5, 0.5, -0.5, -0.5), radius - 0.5,
                                   theme.text.withAlpha(theme.darkMode ? 0.16 : 0.10),
@@ -191,7 +185,6 @@ private:
     {
         m_hero = content()->addChild<HeroCard>();
         m_hero->setName("wallpaper:hero");
-        m_hero->setTone(accent::blue);
 
         RowLayout* row = m_hero->addChild<RowLayout>();
         row->setSpacing(metrics::l);

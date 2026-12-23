@@ -45,7 +45,7 @@ static double speedForStep(int step)
 
 namespace {
 
-// A realistic mouse drawn from the real settings: the primary button takes
+// A plain mouse drawn in the theme's own surfaces: the primary button takes
 // the accent side for the left-handed setting, the wheel arrow follows
 // natural scrolling, and clicking a button on the drawing lights it up while
 // the pointer is held down.
@@ -74,12 +74,10 @@ protected:
         const RectF body{(bounds.width - w) / 2, (bounds.height - h) / 2, w, h};
         const double radius = w / 2;
 
-        painter.drawShadow(body, radius, 10, Color::rgb(0).withAlpha(theme.darkMode ? 0.45 : 0.16), {0, 4});
-        painter.fillRoundedRect(body, radius,
-                                LinearGradient::vertical(body,
-                                                         theme.darkMode ? Color::rgb(0x3A404C) : Color::rgb(0xFFFFFF),
-                                                         theme.darkMode ? Color::rgb(0x1D222B) : Color::rgb(0xE4E9F1)),
-                                themeCorners());
+        painter.fillRoundedRect(body, radius, theme.alternateBackground, themeCorners());
+        painter.strokeRoundedRect(body.adjusted(0.5, 0.5, -0.5, -0.5), radius - 0.5,
+                                  theme.text.withAlpha(theme.darkMode ? 0.24 : 0.14),
+                                  painter.borderWidth(1), themeCorners());
 
         const RectF buttons{body.x + 3, body.y + 3, w - 6, h * 0.36};
         const RectF left{buttons.x, buttons.y, buttons.width / 2, buttons.height};
@@ -87,8 +85,8 @@ protected:
         const RectF wheel{body.x + w / 2 - 4, buttons.y + 9, 8, 18};
         // The physical left button is primary unless the mouse is left-handed.
         const int primary = m_leftHanded ? 2 : 0;
-        const Color idle = theme.highlight.withAlpha(theme.darkMode ? 0.30 : 0.16);
-        const Color active = theme.highlight.withAlpha(theme.darkMode ? 0.85 : 0.80);
+        const Color idle = theme.highlight.withAlpha(theme.darkMode ? 0.22 : 0.12);
+        const Color active = theme.highlight;
 
         painter.save();
         painter.clipRoundedRect(body.adjusted(3, 3, -3, -3), radius - 3, themeCorners());
@@ -100,14 +98,10 @@ protected:
         };
         fillButton(left, 0);
         fillButton(right, 2);
-        if (m_pressed == 1)
-            painter.fillRoundedRect(wheel, 4, active);
-        painter.fillRect({body.x + w / 2 - 0.5, buttons.y, 1, buttons.height}, theme.text.withAlpha(0.12));
-        painter.fillRect({buttons.x, buttons.y + buttons.height - 0.5, buttons.width, 1}, theme.text.withAlpha(0.12));
-        if (m_pressed != 1)
-            painter.fillRoundedRect(wheel, 4, theme.text.withAlpha(theme.darkMode ? 0.55 : 0.30));
-        // Scroll wheel with a small direction mark on it.
-        const Color arrow = Color::rgb(0xFFFFFF).withAlpha(0.92);
+        painter.fillRect({body.x + w / 2 - 0.5, buttons.y, 1, buttons.height}, theme.text.withAlpha(0.14));
+        painter.fillRect({buttons.x, buttons.y + buttons.height - 0.5, buttons.width, 1}, theme.text.withAlpha(0.14));
+        painter.fillRoundedRect(wheel, 4, m_pressed == 1 ? active : theme.text.withAlpha(0.28));
+        const Color arrow = m_pressed == 1 ? theme.highlightedText : theme.background;
         const double ax = wheel.x + wheel.width / 2;
         const double ay = wheel.y + wheel.height / 2;
         if (m_naturalScroll) {
@@ -117,14 +111,7 @@ protected:
             painter.drawLine({ax - 2.5, ay - 2}, {ax, ay + 1}, arrow, 1.4);
             painter.drawLine({ax, ay + 1}, {ax + 2.5, ay - 2}, arrow, 1.4);
         }
-        // A soft highlight down the back of the shell, like glossy plastic.
-        painter.fillRoundedRect({body.x + w * 0.18, body.y + h * 0.44, w * 0.14, h * 0.42},
-                                w * 0.07, Color::rgb(0xFFFFFF).withAlpha(theme.darkMode ? 0.10 : 0.42));
         painter.restore();
-
-        painter.strokeRoundedRect(body.adjusted(0.5, 0.5, -0.5, -0.5), radius - 0.5,
-                                  theme.text.withAlpha(theme.darkMode ? 0.24 : 0.12),
-                                  painter.borderWidth(1), themeCorners());
     }
 
     void pointerPress(const PointerEvent& event) override
@@ -148,7 +135,6 @@ protected:
         } else if (buttons.contains(event.position)) {
             pressed = event.position.x < body.x + w / 2 ? 0 : 2;
         } else if (body.contains(event.position)) {
-            // The palm rest stands for the primary button.
             pressed = m_leftHanded ? 2 : 0;
         }
         if (pressed != m_pressed) {
@@ -224,7 +210,6 @@ private:
     {
         m_hero = content()->addChild<HeroCard>();
         m_hero->setName("mouse:hero");
-        m_hero->setTone(accent::blue);
 
         RowLayout* row = m_hero->addChild<RowLayout>();
         row->setSpacing(metrics::l);

@@ -17,20 +17,13 @@ namespace settings {
 
 class Picture;
 
-// A card with a soft wash of the page's accent colour in its top-left corner,
-// matching the refreshed Update and Appearance pages.
+// The card at the top of a page: the standard card surface with the page's
+// roomier padding, so the summary sits in the same visual language as every
+// other card.
 class HeroCard : public Card
 {
 public:
     HeroCard();
-
-    void setTone(Lingmo::ui::Color tone);
-
-protected:
-    void paint(Lingmo::ui::Painter& painter) override;
-
-private:
-    Lingmo::ui::Color m_tone;
 };
 
 // A small rounded metadata pill, such as "Beta" or "5 packages".

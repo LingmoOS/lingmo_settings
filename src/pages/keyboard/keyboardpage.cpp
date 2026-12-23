@@ -123,13 +123,11 @@ protected:
     {
         const Theme& theme = Theme::current();
         const RectF bounds = localRect();
-        const Color fill = m_pressed
-                ? theme.highlight
-                : (theme.darkMode ? Color::rgb(0x4A5160) : Color::rgb(0xFFFFFF));
+        const Color fill = m_pressed ? theme.highlight : theme.background;
         painter.fillRoundedRect(bounds, 3, fill);
         if (!m_pressed)
             painter.strokeRoundedRect(bounds.adjusted(0.5, 0.5, -0.5, -0.5), 2.5,
-                                      theme.text.withAlpha(theme.darkMode ? 0.22 : 0.10),
+                                      theme.text.withAlpha(theme.darkMode ? 0.22 : 0.12),
                                       painter.borderWidth(1));
     }
 
@@ -226,14 +224,9 @@ protected:
         const Theme& theme = Theme::current();
         const RectF bounds = localRect();
         const RectF deck{4, 6, bounds.width - 8, bounds.height - 12};
-        painter.drawShadow(deck, 10, 8, Color::rgb(0).withAlpha(theme.darkMode ? 0.42 : 0.14), {0, 3});
-        painter.fillRoundedRect(deck, 10,
-                                LinearGradient::vertical(deck,
-                                                         theme.darkMode ? Color::rgb(0x333946) : Color::rgb(0xF3F6FA),
-                                                         theme.darkMode ? Color::rgb(0x1C212A) : Color::rgb(0xDDE3EC)),
-                                themeCorners());
+        painter.fillRoundedRect(deck, 10, theme.alternateBackground, themeCorners());
         painter.strokeRoundedRect(deck.adjusted(0.5, 0.5, -0.5, -0.5), 9.5,
-                                  theme.text.withAlpha(theme.darkMode ? 0.24 : 0.12),
+                                  theme.text.withAlpha(theme.darkMode ? 0.22 : 0.12),
                                   painter.borderWidth(1), themeCorners());
         if (hasVisibleFocus()) {
             painter.strokeRoundedRect(deck.adjusted(-2.5, -2.5, 2.5, 2.5), 12,
@@ -506,7 +499,6 @@ private:
     {
         m_hero = content()->addChild<HeroCard>();
         m_hero->setName("keyboard:hero");
-        m_hero->setTone(accent::purple);
 
         RowLayout* row = m_hero->addChild<RowLayout>();
         row->setSpacing(metrics::l);

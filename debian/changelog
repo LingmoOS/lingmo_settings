@@ -1,3 +1,17 @@
+lingmo-settings (5.2.12+lingmo5u1) unstable; urgency=medium
+
+  * Remove decorative gradients, shadows and hand-drawn illustrations from
+    the refreshed pages and keep the system's flat, restrained visual
+    language. Hero cards use the standard card surface; mouse, keyboard,
+    touchpad, clock, display and widget previews paint only with theme
+    surfaces and hairline borders; the Sound hero reuses the project's own
+    sound icon. Replace hand-drawn SVG glyphs: About hardware cells use
+    the system icon theme, Update emblems use the existing sidebar update
+    icon, and src/images/info and src/images/update are removed. Update
+    design notes and changelogs.
+
+ -- Lingmo OS Team <team@lingmo.org>  Wed, 23 Dec 2026 12:30:00 +0800
+
 lingmo-settings (5.2.11+lingmo5u1) unstable; urgency=medium
 
   * Enrich and refresh the Date & Time, Sound and Desktop Widgets pages

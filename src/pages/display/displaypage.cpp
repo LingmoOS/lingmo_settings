@@ -86,13 +86,38 @@ protected:
     }
 };
 
-// The desktop drawn inside the monitor preview: a translucent menu bar, a
-// real-style application window with its title bar and sidebar, and a
-// floating dock with app icons, painted from the current theme so it matches
-// the actual desktop components rather than a generic illustration.
+// The desktop drawn inside the monitor preview: a translucent menu bar, an
+// application window with its title bar and sidebar, and a floating dock made
+// from the project's own sidebar icons, painted in the current theme's flat
+// surfaces so it matches the actual desktop components.
 class DesktopOverlay : public View
 {
+public:
+    DesktopOverlay()
+    {
+        m_dockIcons.push_back(addChild<GlyphTile>("wallpaper.svg", accent::blue, 14));
+        m_dockIcons.push_back(addChild<GlyphTile>("appearance.svg", accent::orange, 14));
+        m_dockIcons.push_back(addChild<GlyphTile>("display.svg", accent::green, 14));
+        m_dockIcons.push_back(addChild<GlyphTile>("update.svg", accent::purple, 14));
+    }
+
 protected:
+    void layout() override
+    {
+        const RectF inner = localRect();
+        const double dockW = inner.width * 0.44;
+        const double dockH = std::max(7.0, inner.height * 0.125);
+        const RectF dock{inner.x + (inner.width - dockW) / 2,
+                         inner.bottom() - dockH - std::max(2.0, inner.height * 0.035), dockW, dockH};
+        const double icon = dockH * 0.56;
+        const double gap = dockH * 0.20;
+        double x = dock.x + (dockW - (4 * icon + 3 * gap)) / 2;
+        for (GlyphTile* iconView : m_dockIcons) {
+            iconView->setGeometry({x, dock.y + (dockH - icon) / 2, icon, icon});
+            x += icon + gap;
+        }
+    }
+
     void paint(Painter& painter) override
     {
         const Theme& theme = Theme::current();
@@ -100,23 +125,19 @@ protected:
         const bool dark = theme.darkMode;
         const double width = inner.width;
         const double height = inner.height;
-        const Color ink = dark ? Color::rgb(0xF2F4F8) : Color::rgb(0x2A303C);
+        const Color ink = theme.text;
+        const Color surface = dark ? theme.secondBackground : theme.background;
 
         // Menu bar across the top.
         const double barHeight = std::max(4.0, height * 0.10);
-        painter.fillRect({inner.x, inner.y, width, barHeight},
-                         dark ? Color::rgb(0x1D222B).withAlpha(0.62)
-                              : Color::rgb(0xFFFFFF).withAlpha(0.58));
+        painter.fillRect({inner.x, inner.y, width, barHeight}, surface.withAlpha(0.82));
         painter.fillRect({inner.x, inner.y + barHeight - 0.5, width, 0.5}, ink.withAlpha(0.10));
-        const double mark = std::max(2.0, std::min(barHeight * 0.46, 4.0));
-        painter.fillRoundedRect({inner.x + width * 0.04, inner.y + (barHeight - mark) / 2, mark, mark},
-                                mark * 0.30, theme.highlight);
         const double dashH = std::max(0.9, barHeight * 0.17);
-        painter.fillRoundedRect({inner.x + width * 0.10, inner.y + (barHeight - dashH) / 2, width * 0.09, dashH},
+        painter.fillRoundedRect({inner.x + width * 0.045, inner.y + (barHeight - dashH) / 2, width * 0.08, dashH},
                                 dashH / 2, ink.withAlpha(0.72));
-        painter.fillRoundedRect({inner.x + width * 0.215, inner.y + (barHeight - dashH) / 2, width * 0.06, dashH},
+        painter.fillRoundedRect({inner.x + width * 0.16, inner.y + (barHeight - dashH) / 2, width * 0.055, dashH},
                                 dashH / 2, ink.withAlpha(0.42));
-        // Status cluster: signal bars, battery outline.
+        // Status cluster: signal bars and a battery outline.
         for (int i = 0; i < 3; ++i) {
             const double h = barHeight * (0.18 + i * 0.08);
             painter.fillRoundedRect({inner.right() - width * 0.20 + i * barHeight * 0.17,
@@ -134,16 +155,14 @@ protected:
         const double winH = height * 0.56;
         const RectF window{inner.x + width * 0.08, inner.y + barHeight + height * 0.10, winW, winH};
         const double winRadius = std::min(7.0, winH * 0.11);
-        painter.drawShadow(window, winRadius, 3.5, Color::rgb(0).withAlpha(dark ? 0.42 : 0.18), {0, 1.5});
-        const Color surface = dark ? Color::rgb(0x262B34) : Color::rgb(0xFFFFFF);
         painter.fillRoundedRect(window, winRadius, surface, themeCorners());
         painter.strokeRoundedRect(window.adjusted(0.5, 0.5, -0.5, -0.5), winRadius - 0.5,
-                                  ink.withAlpha(dark ? 0.18 : 0.10), painter.borderWidth(1), themeCorners());
+                                  ink.withAlpha(dark ? 0.20 : 0.12), painter.borderWidth(1), themeCorners());
 
         painter.save();
         painter.clipRoundedRect(window, winRadius, themeCorners());
         const double titleH = std::max(6.0, winH * 0.18);
-        painter.fillRect({window.x, window.y, winW, titleH}, dark ? Color::rgb(0x2D333E) : Color::rgb(0xF3F5F9));
+        painter.fillRect({window.x, window.y, winW, titleH}, theme.alternateBackground);
         painter.fillRect({window.x, window.y + titleH - 0.5, winW, 0.5}, ink.withAlpha(0.10));
         const double dot = std::max(1.4, titleH * 0.24);
         const Color dots[] = {Color::rgb(0xFF5F57), Color::rgb(0xFEBC2E), Color::rgb(0x28C840)};
@@ -156,14 +175,12 @@ protected:
                                 titleH * 0.12, ink.withAlpha(0.42));
 
         const double sidebarW = winW * 0.25;
-        painter.fillRect({window.x, window.y + titleH, sidebarW, winH - titleH},
-                         ink.withAlpha(dark ? 0.06 : 0.045));
+        painter.fillRect({window.x, window.y + titleH, sidebarW, winH - titleH}, ink.withAlpha(0.05));
         const double lineH = std::max(1.0, winH * 0.032);
         const double pad = winW * 0.045;
-        // Sidebar rows, the first selected in the accent colour.
         painter.fillRoundedRect({window.x + pad * 0.6, window.y + titleH + winH * 0.08,
                                  sidebarW - pad * 1.2, std::max(2.2, winH * 0.075)},
-                                winH * 0.035, theme.highlight.withAlpha(0.30));
+                                winH * 0.035, theme.highlight.withAlpha(0.28));
         for (int i = 1; i < 4; ++i) {
             painter.fillRoundedRect({window.x + pad * 0.6,
                                      window.y + titleH + winH * (0.08 + i * 0.10),
@@ -186,37 +203,22 @@ protected:
         painter.fillRoundedRect(button, button.height / 2, theme.highlight);
         painter.fillRoundedRect({button.x + button.width * 0.26, button.y + button.height * 0.38,
                                  button.width * 0.48, std::max(1.0, button.height * 0.24)},
-                                button.height * 0.12, Color::rgb(0xFFFFFF).withAlpha(0.92));
+                                button.height * 0.12, theme.highlightedText.withAlpha(0.92));
         painter.restore();
 
-        // Floating dock with four app tiles.
+        // Floating dock with the project's own app glyphs.
         const double dockW = width * 0.44;
         const double dockH = std::max(7.0, height * 0.125);
         const RectF dock{inner.x + (width - dockW) / 2, inner.bottom() - dockH - std::max(2.0, height * 0.035),
                          dockW, dockH};
         const double dockR = dockH * 0.42;
-        painter.drawShadow(dock, dockR, 3.0, Color::rgb(0).withAlpha(dark ? 0.40 : 0.18), {0, 1.5});
-        painter.fillRoundedRect(dock, dockR,
-                                dark ? Color::rgb(0x2A2F39).withAlpha(0.82)
-                                     : Color::rgb(0xFFFFFF).withAlpha(0.78),
-                                themeCorners());
+        painter.fillRoundedRect(dock, dockR, surface.withAlpha(0.88), themeCorners());
         painter.strokeRoundedRect(dock.adjusted(0.5, 0.5, -0.5, -0.5), dockR - 0.5,
                                   ink.withAlpha(dark ? 0.22 : 0.12), painter.borderWidth(1), themeCorners());
-        const Color appColors[] = {theme.highlight, Color::rgb(0xFF9F0A), Color::rgb(0x34C759),
-                                   Color::rgb(0xBF5AF2)};
-        const double icon = dockH * 0.56;
-        const double iconGap = dockH * 0.20;
-        double x = dock.x + (dockW - (4 * icon + 3 * iconGap)) / 2;
-        const double y = dock.y + (dockH - icon) / 2;
-        for (int i = 0; i < 4; ++i) {
-            const RectF tile{x, y, icon, icon};
-            painter.fillRoundedRect(tile, icon * 0.26, appColors[i]);
-            // A small white glyph mark, like an app icon.
-            painter.fillRoundedRect({x + icon * 0.28, y + icon * 0.28, icon * 0.44, icon * 0.44},
-                                    icon * 0.10, Color::rgb(0xFFFFFF).withAlpha(0.88));
-            x += icon + iconGap;
-        }
     }
+
+private:
+    std::vector<GlyphTile*> m_dockIcons;
 };
 
 // The selected screen: a monitor whose inside shows the real desktop
@@ -279,29 +281,19 @@ protected:
         const Theme& theme = Theme::current();
         const RectF screen = screenRect();
         const RectF inner = screen.adjusted(3, 3, -3, -3);
-        painter.drawShadow(screen, kScreenRadius, 8,
-                           Color::rgb(0).withAlpha(theme.darkMode ? 0.45 : 0.16), {0, 3});
-        painter.fillRoundedRect(screen, kScreenRadius,
-                                LinearGradient::vertical(screen,
-                                                         theme.darkMode ? Color::rgb(0x2B303A) : Color::rgb(0xFFFFFF),
-                                                         theme.darkMode ? Color::rgb(0x171B22) : Color::rgb(0xE7ECF4)),
-                                themeCorners());
+        painter.fillRoundedRect(screen, kScreenRadius, theme.alternateBackground, themeCorners());
         if (!m_wallpaper->isVisible()) {
             if (!m_imageSelected)
                 painter.fillRoundedRect(inner, std::max(2.0, kScreenRadius - 3), parseColor(m_colorText),
                                         themeCorners());
             else
-                painter.fillRoundedRect(inner, std::max(2.0, kScreenRadius - 3),
-                                        LinearGradient::vertical(inner, theme.highlight.lighter(1.55),
-                                                                 theme.highlight.darker(1.15)),
+                painter.fillRoundedRect(inner, std::max(2.0, kScreenRadius - 3), theme.alternateBackground,
                                         themeCorners());
         }
         // Stand and foot.
         const double cx = geometry().width / 2;
-        painter.fillRoundedRect({cx - 9, screen.bottom() + 1, 18, 9}, 2,
-                                theme.text.withAlpha(theme.darkMode ? 0.30 : 0.18));
-        painter.fillRoundedRect({cx - 30, screen.bottom() + 8, 60, 4}, 2,
-                                theme.text.withAlpha(theme.darkMode ? 0.30 : 0.18));
+        painter.fillRoundedRect({cx - 9, screen.bottom() + 1, 18, 9}, 2, theme.text.withAlpha(0.22));
+        painter.fillRoundedRect({cx - 30, screen.bottom() + 8, 60, 4}, 2, theme.text.withAlpha(0.22));
     }
 
 private:
@@ -355,7 +347,7 @@ private:
         {
             const Theme& theme = Theme::current();
             painter.strokeRoundedRect(localRect().adjusted(0.5, 0.5, -0.5, -0.5), m_radius - 0.5,
-                                      theme.text.withAlpha(theme.darkMode ? 0.24 : 0.12),
+                                      theme.text.withAlpha(theme.darkMode ? 0.24 : 0.14),
                                       painter.borderWidth(1), themeCorners());
         }
 
@@ -520,7 +512,6 @@ private:
     {
         m_hero = content()->addChild<HeroCard>();
         m_hero->setName("display:hero");
-        m_hero->setTone(accent::blue);
 
         RowLayout* row = m_hero->addChild<RowLayout>();
         row->setSpacing(metrics::l);

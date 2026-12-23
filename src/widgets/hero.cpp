@@ -16,33 +16,9 @@ namespace settings {
 
 HeroCard::HeroCard()
     : Card(Card::Style::Padded)
-    , m_tone(Theme::current().highlight)
 {
     setPadding({metrics::xl, metrics::l, metrics::xl, metrics::l});
     setSpacing(metrics::l);
-}
-
-void HeroCard::setTone(Color tone)
-{
-    if (m_tone == tone)
-        return;
-    m_tone = tone;
-    requestPaint();
-}
-
-void HeroCard::paint(Painter& painter)
-{
-    Card::paint(painter);
-    const Theme& theme = Theme::current();
-    const RectF bounds = localRect();
-    const LinearGradient wash{{0, 0}, {bounds.width, bounds.height},
-                              {{0.0, m_tone.withAlpha(theme.darkMode ? 0.20 : 0.085)},
-                               {0.62, m_tone.withAlpha(theme.darkMode ? 0.05 : 0.02)},
-                               {1.0, m_tone.withAlpha(0.0)}}};
-    painter.fillRoundedRect(bounds, 18, wash, themeCorners());
-    painter.strokeRoundedRect(bounds.adjusted(0.5, 0.5, -0.5, -0.5), 17.5,
-                              theme.text.withAlpha(theme.darkMode ? 0.08 : 0.05),
-                              painter.borderWidth(1), themeCorners());
 }
 
 HeroChip::HeroChip(std::string text)
@@ -124,8 +100,7 @@ void GlyphTile::layout()
 void GlyphTile::paint(Painter& painter)
 {
     const RectF bounds = localRect();
-    painter.fillRoundedRect(bounds, m_size * 0.28,
-                            LinearGradient::vertical(bounds, m_tint.lighter(1.15), m_tint));
+    painter.fillRoundedRect(bounds, m_size * 0.28, m_tint);
 }
 
 void Hairline::paint(Painter& painter)

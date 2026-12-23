@@ -57,9 +57,8 @@ void saveWeatherCity(const std::string& city)
             .send("RefreshWidgets");
 }
 
-// A small desktop with the weather, clock and calendar widgets, painted with
-// the current colour style so the hero shows what the chosen style looks
-// like; hidden desktop widgets fade back.
+// A small desktop with the weather, clock and calendar widgets, painted in
+// the theme's flat surfaces; hidden desktop widgets fade back.
 class WidgetPreview : public View
 {
 public:
@@ -80,53 +79,36 @@ protected:
         const Theme& theme = Theme::current();
         const RectF bounds = localRect();
         const double radius = 12;
-        const bool dark = theme.darkMode;
-        const Color accent = theme.highlight;
+        const Color ink = theme.text;
 
-        painter.drawShadow(bounds, radius, 8, Color::rgb(0).withAlpha(dark ? 0.42 : 0.15), {0, 3});
-        painter.fillRoundedRect(bounds, radius,
-                                LinearGradient::vertical(bounds,
-                                                         dark ? Color::rgb(0x1B2A44) : Color::rgb(0xDCE9FF),
-                                                         dark ? Color::rgb(0x101826) : Color::rgb(0xF0E4FA)),
-                                themeCorners());
-        painter.save();
-        painter.clipRoundedRect(bounds, radius, themeCorners());
-        // Soft wallpaper glows, as on the real desktop.
-        painter.fillEllipse({bounds.x - bounds.width * 0.05, bounds.y - bounds.height * 0.35,
-                             bounds.width * 0.62, bounds.height * 1.05},
-                            (dark ? accent.darker(1.45) : accent.lighter(1.6))
-                                    .withAlpha(dark ? 0.5 : 0.42));
-        painter.fillEllipse({bounds.x + bounds.width * 0.50, bounds.y + bounds.height * 0.20,
-                             bounds.width * 0.62, bounds.height * 0.95},
-                            (dark ? Color::rgb(0x6A4DFF) : Color::rgb(0xF5D8EF))
-                                    .withAlpha(dark ? 0.32 : 0.5));
+        painter.fillRoundedRect(bounds, radius, theme.alternateBackground, themeCorners());
+        painter.strokeRoundedRect(bounds.adjusted(0.5, 0.5, -0.5, -0.5), radius - 0.5,
+                                  theme.text.withAlpha(theme.darkMode ? 0.22 : 0.12),
+                                  painter.borderWidth(1), themeCorners());
 
-        const Color cardSurface = m_style == 1
-                ? (dark ? Color::rgb(0x3A404C).withAlpha(0.92) : Color::rgb(0xE8EBF0).withAlpha(0.94))
-                : (dark ? Color::rgb(0x262C38).withAlpha(0.88) : Color::rgb(0xFFFFFF).withAlpha(0.86));
-        const Color ink = dark ? Color::rgb(0xF2F4F8) : Color::rgb(0x2A303C);
-        const Color colorAccent = m_style == 1 ? ink.withAlpha(0.55) : accent;
+        const Color cardSurface = theme.background;
+        const Color accent = m_style == 1 ? ink.withAlpha(0.5) : theme.highlight;
         const double opacity = m_visible ? 1.0 : 0.38;
         painter.multiplyOpacity(opacity);
+        painter.save();
+        painter.clipRoundedRect(bounds, radius, themeCorners());
 
-        // Weather card: sun and cloud with two short forecast lines.
+        // Weather card: three lines standing for the city, temperature and
+        // condition, with the accent mark on the left.
         const RectF weather{bounds.x + 12, bounds.y + 12, 86, 44};
         painter.fillRoundedRect(weather, 9, cardSurface, themeCorners());
         painter.strokeRoundedRect(weather.adjusted(0.5, 0.5, -0.5, -0.5), 8.5,
-                                  ink.withAlpha(dark ? 0.16 : 0.10), painter.borderWidth(1), themeCorners());
-        const Color sun = m_style == 1 ? ink.withAlpha(0.75) : Color::rgb(0xFFC94D);
-        painter.fillEllipse({weather.x + 10, weather.y + 9, 11, 11}, sun);
-        painter.fillEllipse({weather.x + 17, weather.y + 14, 14, 9}, Color::rgb(0xFFFFFF).withAlpha(0.94));
-        painter.fillEllipse({weather.x + 12, weather.y + 18, 20, 8}, Color::rgb(0xFFFFFF).withAlpha(0.94));
-        painter.fillRoundedRect({weather.x + 46, weather.y + 12, 26, 4}, 2, ink.withAlpha(0.75));
-        painter.fillRoundedRect({weather.x + 46, weather.y + 21, 18, 3}, 1.5, ink.withAlpha(0.40));
-        painter.fillRoundedRect({weather.x + 12, weather.y + 31, 34, 3}, 1.5, ink.withAlpha(0.30));
+                                  ink.withAlpha(theme.darkMode ? 0.18 : 0.10), painter.borderWidth(1), themeCorners());
+        painter.fillRoundedRect({weather.x + 10, weather.y + 11, 14, 14}, 4, accent.withAlpha(0.85));
+        painter.fillRoundedRect({weather.x + 32, weather.y + 12, 34, 4}, 2, ink.withAlpha(0.72));
+        painter.fillRoundedRect({weather.x + 32, weather.y + 21, 22, 3}, 1.5, ink.withAlpha(0.38));
+        painter.fillRoundedRect({weather.x + 12, weather.y + 32, 44, 3}, 1.5, ink.withAlpha(0.26));
 
         // Clock widget: an analog face at the real local time.
         const RectF clockCard{bounds.x + bounds.width - 12 - 62, bounds.y + 12, 62, 62};
         painter.fillRoundedRect(clockCard, 9, cardSurface, themeCorners());
         painter.strokeRoundedRect(clockCard.adjusted(0.5, 0.5, -0.5, -0.5), 8.5,
-                                  ink.withAlpha(dark ? 0.16 : 0.10), painter.borderWidth(1), themeCorners());
+                                  ink.withAlpha(theme.darkMode ? 0.18 : 0.10), painter.borderWidth(1), themeCorners());
         const PointF centre{clockCard.x + clockCard.width / 2, clockCard.y + clockCard.height / 2};
         const double faceR = 21;
         painter.drawRoundedRect({centre.x - faceR, centre.y - faceR, faceR * 2, faceR * 2},
@@ -142,15 +124,15 @@ protected:
         hand(((tm.tm_hour % 12) + tm.tm_min / 60.0) * M_PI / 6, faceR * 0.48,
              painter.borderWidth(2.0), ink.withAlpha(0.85));
         hand(tm.tm_min * M_PI / 30, faceR * 0.68, painter.borderWidth(1.4), ink.withAlpha(0.85));
-        hand(tm.tm_sec * M_PI / 30, faceR * 0.72, painter.borderWidth(0.9), colorAccent);
-        painter.fillEllipse({centre.x - 2, centre.y - 2, 4, 4}, colorAccent);
+        hand(tm.tm_sec * M_PI / 30, faceR * 0.72, painter.borderWidth(0.9), accent);
+        painter.fillEllipse({centre.x - 2, centre.y - 2, 4, 4}, accent);
 
         // A wide calendar/notes card along the bottom.
         const RectF notes{bounds.x + 12, bounds.y + bounds.height - 12 - 30, bounds.width - 24, 30};
         painter.fillRoundedRect(notes, 9, cardSurface, themeCorners());
         painter.strokeRoundedRect(notes.adjusted(0.5, 0.5, -0.5, -0.5), 8.5,
-                                  ink.withAlpha(dark ? 0.16 : 0.10), painter.borderWidth(1), themeCorners());
-        painter.fillRoundedRect({notes.x + 10, notes.y + 9, 4, 12}, 2, colorAccent);
+                                  ink.withAlpha(theme.darkMode ? 0.18 : 0.10), painter.borderWidth(1), themeCorners());
+        painter.fillRoundedRect({notes.x + 10, notes.y + 9, 4, 12}, 2, accent);
         painter.fillRoundedRect({notes.x + 20, notes.y + 9, 52, 4}, 2, ink.withAlpha(0.70));
         painter.fillRoundedRect({notes.x + 20, notes.y + 17, 34, 3}, 1.5, ink.withAlpha(0.36));
         for (int i = 0; i < 4; ++i)
@@ -274,7 +256,6 @@ private:
     {
         m_hero = content()->addChild<HeroCard>();
         m_hero->setName("desktopwidgets:hero");
-        m_hero->setTone(accent::blue);
 
         RowLayout* row = m_hero->addChild<RowLayout>();
         row->setSpacing(metrics::l);

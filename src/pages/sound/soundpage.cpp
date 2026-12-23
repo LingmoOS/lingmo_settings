@@ -155,79 +155,6 @@ private:
     TrailingIcon* m_check;
 };
 
-// A speaker whose sound waves grow with the real output volume and stop when
-// the device is muted; it dims when no output device is available.
-class SpeakerPreview : public View
-{
-public:
-    void setLevel(double volume, bool muted, bool available)
-    {
-        volume = std::clamp(volume, 0.0, 1.0);
-        if (m_volume == volume && m_muted == muted && m_available == available)
-            return;
-        m_volume = volume;
-        m_muted = muted;
-        m_available = available;
-        requestPaint();
-    }
-
-    SizeF sizeHint() const override { return {150, 100}; }
-
-protected:
-    void paint(Painter& painter) override
-    {
-        const Theme& theme = Theme::current();
-        const RectF bounds = localRect();
-        const bool active = m_available && !m_muted;
-        const Color accent = active ? theme.highlight : theme.disabledText;
-        const Color ink = theme.darkMode ? Color::rgb(0xF2F4F8) : Color::rgb(0x2A303C);
-        const double cx = bounds.x + bounds.width * 0.36;
-        const double cy = bounds.y + bounds.height / 2;
-
-        // Speaker body and cone.
-        const RectF body{cx - 26, cy - 20, 34, 40};
-        painter.drawShadow(body, 9, 7, Color::rgb(0).withAlpha(theme.darkMode ? 0.4 : 0.14), {0, 3});
-        painter.fillRoundedRect(body, 9,
-                                LinearGradient::vertical(body,
-                                                         theme.darkMode ? Color::rgb(0x3A404C) : Color::rgb(0xFFFFFF),
-                                                         theme.darkMode ? Color::rgb(0x1E232C) : Color::rgb(0xE4E9F1)),
-                                themeCorners());
-        painter.strokeRoundedRect(body.adjusted(0.5, 0.5, -0.5, -0.5), 8.5,
-                                  ink.withAlpha(theme.darkMode ? 0.24 : 0.12),
-                                  painter.borderWidth(1), themeCorners());
-        const RectF cone{cx + 2, cy - 12, 16, 24};
-        painter.fillRoundedRect(cone, 7, accent.withAlpha(m_available ? 0.85 : 0.35));
-
-        // Three arcs growing with the level; muted draws a slash instead.
-        if (active) {
-            for (int i = 0; i < 3; ++i) {
-                const double threshold = 0.12 + i * 0.28;
-                if (m_volume < threshold)
-                    break;
-                const double radius = 14 + i * 11;
-                const double spread = 0.55;
-                const Color color = accent.withAlpha(0.85 - i * 0.22);
-                PointF previous{cx + 10 + radius * std::cos(-spread), cy + radius * std::sin(-spread)};
-                for (int step = 1; step <= 10; ++step) {
-                    const double angle = -spread + 2 * spread * step / 10.0;
-                    const PointF current{cx + 10 + radius * std::cos(angle), cy + radius * std::sin(angle)};
-                    painter.drawLine(previous, current, color, painter.borderWidth(2));
-                    previous = current;
-                }
-            }
-        } else if (m_muted && m_available) {
-            const Color slash = Color::rgb(0xFF5C6D);
-            painter.drawLine({cx + 22, cy - 10}, {cx + 40, cy + 10}, slash, painter.borderWidth(2.4));
-            painter.drawLine({cx + 40, cy - 10}, {cx + 22, cy + 10}, slash, painter.borderWidth(2.4));
-        }
-    }
-
-private:
-    double m_volume = 0.5;
-    bool m_muted = false;
-    bool m_available = true;
-};
-
 class SoundPage : public Page
 {
 public:
@@ -355,13 +282,12 @@ private:
     {
         m_hero = content()->addChild<HeroCard>();
         m_hero->setName("sound:hero");
-        m_hero->setTone(accent::blue);
 
         RowLayout* row = m_hero->addChild<RowLayout>();
         row->setSpacing(metrics::l);
         row->setLayoutHints({.fillWidth = true});
 
-        m_preview = row->addChild<SpeakerPreview>();
+        m_preview = row->addChild<GlyphTile>("sound.svg", accent::blue, 56);
         m_preview->setName("sound:preview");
         m_preview->setLayoutHints({.verticalAlignment = Alignment::Center});
 
@@ -478,8 +404,6 @@ private:
 
         const auto& active = inputs ? input : output;
         const bool hasDevice = active != nullptr;
-        const double level = !hasDevice ? 0.0 : (active->muted() ? 0.0 : active->volume());
-        m_preview->setLevel(level, hasDevice && active->muted(), hasDevice);
         m_eyebrow->setText(inputs ? tr("Audio input") : tr("Audio output"));
         m_deviceTitle->setText(hasDevice ? active->displayName()
                                          : (inputs ? tr("No input devices") : tr("No output devices")));
@@ -521,7 +445,7 @@ private:
     VolumeMonitor m_monitor;
     std::string m_operationError;
     HeroCard* m_hero = nullptr;
-    SpeakerPreview* m_preview = nullptr;
+    GlyphTile* m_preview = nullptr;
     Label* m_eyebrow = nullptr;
     Label* m_deviceTitle = nullptr;
     Label* m_deviceSubtitle = nullptr;
