@@ -36,16 +36,18 @@ namespace settings {
 
 namespace {
 
-// An analog clock face showing the real local time, with the accent colour on
-// the second hand and the twelve hour marks.
+// An analog clock face showing the real local time, drawn in the same style
+// as the desktop clock widget: a circular face, ink hands and the accent
+// colour on a sweeping second hand.
 class ClockFace : public View
 {
 public:
-    void setTime(const base::DateTime& now)
+    // Seconds since local midnight, fractional so the second hand sweeps.
+    void setTime(double secondsOfDay)
     {
-        m_hour = now.time.hour;
-        m_minute = now.time.minute;
-        m_second = now.time.second;
+        if (m_seconds == secondsOfDay)
+            return;
+        m_seconds = secondsOfDay;
         requestPaint();
     }
 
@@ -57,46 +59,31 @@ protected:
         const Theme& theme = Theme::current();
         const RectF bounds = localRect();
         const double size = std::min(bounds.width, bounds.height);
-        const RectF face{bounds.x + (bounds.width - size) / 2, bounds.y + (bounds.height - size) / 2, size, size};
         const double radius = size / 2;
-        const PointF centre{face.x + radius, face.y + radius};
+        const PointF centre{bounds.x + bounds.width / 2, bounds.y + bounds.height / 2};
 
-        painter.fillRoundedRect(face, radius, theme.alternateBackground, themeCorners());
-        painter.strokeRoundedRect(face.adjusted(0.5, 0.5, -0.5, -0.5), radius - 0.5,
-                                  theme.text.withAlpha(theme.darkMode ? 0.24 : 0.14),
-                                  painter.borderWidth(1), themeCorners());
+        painter.fillEllipse({centre.x - radius, centre.y - radius, size, size}, theme.alternateBackground);
+        painter.drawRoundedRect({centre.x - radius + 0.5, centre.y - radius + 0.5, size - 1, size - 1},
+                                {radius - 0.5, 0, Corners::Circular}, Color {0, 0, 0, 0},
+                                painter.borderWidth(1),
+                                theme.text.withAlpha(theme.darkMode ? 0.24 : 0.16));
 
-        // Twelve hour ticks, the quarters a little longer.
-        for (int i = 0; i < 12; ++i) {
-            const double angle = i * M_PI / 6;
-            const double inner = radius - (i % 3 == 0 ? 9 : 7);
-            const double outer = radius - 4;
-            painter.drawLine({centre.x + std::sin(angle) * inner, centre.y - std::cos(angle) * inner},
-                             {centre.x + std::sin(angle) * outer, centre.y - std::cos(angle) * outer},
-                             theme.text.withAlpha(i % 3 == 0 ? 0.55 : 0.28),
-                             painter.borderWidth(i % 3 == 0 ? 1.5 : 1.0));
-        }
-
+        const double seconds = m_seconds;
+        const double hourAngle = std::fmod(seconds, 43200.0) / 43200.0 * 2 * M_PI;
+        const double minuteAngle = std::fmod(seconds, 3600.0) / 3600.0 * 2 * M_PI;
+        const double secondAngle = std::fmod(seconds, 60.0) / 60.0 * 2 * M_PI;
         const auto hand = [&](double angle, double length, double width, Color color) {
-            const PointF tip{centre.x + std::sin(angle) * length, centre.y - std::cos(angle) * length};
-            painter.drawLine({centre.x - std::sin(angle) * length * 0.12,
-                              centre.y + std::cos(angle) * length * 0.12},
-                             tip, color, width);
+            painter.drawLine(centre, {centre.x + std::sin(angle) * length,
+                                      centre.y - std::cos(angle) * length}, color, width);
         };
-        const double hourAngle = ((m_hour % 12) + m_minute / 60.0) * M_PI / 6;
-        const double minuteAngle = (m_minute + m_second / 60.0) * M_PI / 30;
-        const double secondAngle = m_second * M_PI / 30;
-        hand(hourAngle, radius * 0.48, painter.borderWidth(2.4), theme.text.withAlpha(0.88));
-        hand(minuteAngle, radius * 0.68, painter.borderWidth(1.8), theme.text.withAlpha(0.88));
-        hand(secondAngle, radius * 0.74, painter.borderWidth(1.0), theme.highlight);
-        painter.fillEllipse({centre.x - 3, centre.y - 3, 6, 6}, theme.highlight);
-        painter.fillEllipse({centre.x - 1.2, centre.y - 1.2, 2.4, 2.4}, theme.darkMode ? Color::rgb(0x1B2028) : Color::rgb(0xFFFFFF));
+        hand(hourAngle, radius * 0.48, painter.borderWidth(2.0), theme.text.withAlpha(0.85));
+        hand(minuteAngle, radius * 0.68, painter.borderWidth(1.4), theme.text.withAlpha(0.85));
+        hand(secondAngle, radius * 0.72, painter.borderWidth(0.9), theme.highlight);
+        painter.fillEllipse({centre.x - 2.5, centre.y - 2.5, 5, 5}, theme.highlight);
     }
 
 private:
-    int m_hour = 0;
-    int m_minute = 0;
-    int m_second = 0;
+    double m_seconds = 0;
 };
 
 class DateTimePage : public Page
@@ -140,7 +127,8 @@ public:
         m_subscriptions.push_back(m_time.useNtpChanged.connect([this] { update(); }));
         m_subscriptions.push_back(m_time.twentyFourChanged.connect([this] { update(); }));
         m_subscriptions.push_back(m_map.currentTimeZoneChanged.connect([this] { update(); }));
-        m_clockTimer.setInterval(std::chrono::seconds(1));
+        // Repaint at roughly 60 fps so the second hand sweeps smoothly.
+        m_clockTimer.setInterval(std::chrono::milliseconds(16));
         m_clockTimer.onTimeout = [this] { updateClock(); };
         m_clockTimer.start();
         update();
@@ -198,9 +186,19 @@ private:
 
     void updateClock()
     {
-        const base::DateTime now = base::DateTime::fromSecondsSinceEpoch(std::time(nullptr));
+        const auto nowPoint = std::chrono::system_clock::now();
+        const std::time_t nowSeconds = std::chrono::system_clock::to_time_t(nowPoint);
+        const double fraction = std::chrono::duration<double>(nowPoint.time_since_epoch()).count()
+                - static_cast<double>(nowSeconds);
+        std::tm local{};
+        localtime_r(&nowSeconds, &local);
+        m_clockFace->setTime(local.tm_hour * 3600.0 + local.tm_min * 60.0 + local.tm_sec + fraction);
+        // The labels only change once a second; skip the formatting in between.
+        if (nowSeconds == m_lastSecond)
+            return;
+        m_lastSecond = nowSeconds;
+        const base::DateTime now = base::DateTime::fromSecondsSinceEpoch(nowSeconds);
         const base::Locale& locale = base::Locale::system();
-        m_clockFace->setTime(now);
         m_timeLabel->setText(locale.toString(now, m_time.twentyFour() ? "HH:mm" : "h:mm Ap"));
         m_dateLabel->setText(locale.toString(now.date, base::Locale::FormatType::Long));
     }
@@ -229,6 +227,7 @@ private:
     HeroChip* m_formatChip = nullptr;
     HeroChip* m_syncChip = nullptr;
     base::Timer m_clockTimer;
+    std::time_t m_lastSecond = 0;
     SwitchRow* m_autoSync;
     SwitchRow* m_twentyFour;
     NavigationItem* m_timeZone;

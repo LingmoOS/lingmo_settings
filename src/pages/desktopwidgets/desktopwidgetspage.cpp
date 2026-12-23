@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <chrono>
 #include <ctime>
 #include <memory>
 #include <string>
@@ -114,17 +115,23 @@ protected:
         painter.drawRoundedRect({centre.x - faceR, centre.y - faceR, faceR * 2, faceR * 2},
                                 {faceR, 0, Corners::Circular}, Color {0, 0, 0, 0},
                                 painter.borderWidth(1), ink.withAlpha(0.18));
-        const std::time_t now = std::time(nullptr);
+        const auto nowPoint = std::chrono::system_clock::now();
+        const std::time_t now = std::chrono::system_clock::to_time_t(nowPoint);
+        const double fraction = std::chrono::duration<double>(nowPoint.time_since_epoch()).count()
+                - static_cast<double>(now);
         std::tm tm{};
         localtime_r(&now, &tm);
+        const double seconds = tm.tm_hour * 3600.0 + tm.tm_min * 60.0 + tm.tm_sec + fraction;
         const auto hand = [&](double angle, double length, double width, Color color) {
             painter.drawLine(centre, {centre.x + std::sin(angle) * length,
                                       centre.y - std::cos(angle) * length}, color, width);
         };
-        hand(((tm.tm_hour % 12) + tm.tm_min / 60.0) * M_PI / 6, faceR * 0.48,
+        hand(std::fmod(seconds, 43200.0) / 43200.0 * 2 * M_PI, faceR * 0.48,
              painter.borderWidth(2.0), ink.withAlpha(0.85));
-        hand(tm.tm_min * M_PI / 30, faceR * 0.68, painter.borderWidth(1.4), ink.withAlpha(0.85));
-        hand(tm.tm_sec * M_PI / 30, faceR * 0.72, painter.borderWidth(0.9), accent);
+        hand(std::fmod(seconds, 3600.0) / 3600.0 * 2 * M_PI, faceR * 0.68,
+             painter.borderWidth(1.4), ink.withAlpha(0.85));
+        hand(std::fmod(seconds, 60.0) / 60.0 * 2 * M_PI, faceR * 0.72,
+             painter.borderWidth(0.9), accent);
         painter.fillEllipse({centre.x - 2, centre.y - 2, 4, 4}, accent);
 
         // A wide calendar/notes card along the bottom.
