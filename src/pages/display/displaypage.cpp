@@ -19,6 +19,7 @@
 #include "pages/display/brightness.h"
 #include "ui/dialog_window.h"
 #include "ui/label.h"
+#include "ui/painter.h"
 #include "ui/cell_layout.h"
 #include "ui/segmented_control.h"
 #include "ui/slider.h"
@@ -26,8 +27,10 @@
 #include "ui/text_field.h"
 #include "ui/theme.h"
 #include "widgets/card.h"
+#include "widgets/hero.h"
 #include "widgets/listrow.h"
 #include "widgets/metrics.h"
+#include "widgets/rowicon.h"
 #include "widgets/rowcombobox.h"
 #include "widgets/sections.h"
 #include "widgets/sliderrow.h"
@@ -79,6 +82,99 @@ protected:
         setColor(Theme::current().disabledText);
         Label::layout();
     }
+};
+
+// A small schematic of the selected screen: its aspect ratio and rotation,
+// painted from the real mode with a quiet desktop inside.
+class DisplayPreview : public View
+{
+public:
+    void setDisplay(const std::string& resolution, int rotation)
+    {
+        if (m_resolution == resolution && m_rotation == rotation)
+            return;
+        m_resolution = resolution;
+        m_rotation = rotation;
+        requestPaint();
+    }
+
+    SizeF sizeHint() const override { return {196, 112}; }
+
+protected:
+    void paint(Painter& painter) override
+    {
+        const Theme& theme = Theme::current();
+        const RectF bounds = localRect();
+        double aspect = 16.0 / 9.0;
+        const auto times = m_resolution.find(" \u00d7 ");
+        if (times != std::string::npos) {
+            try {
+                const double w = std::stod(m_resolution.substr(0, times));
+                const double h = std::stod(m_resolution.substr(times + 3));
+                if (w > 0 && h > 0)
+                    aspect = w / h;
+            } catch (...) {
+            }
+        }
+        if (m_rotation == 2 || m_rotation == 8)
+            aspect = 1.0 / aspect;
+        const double maxW = bounds.width - 16;
+        const double maxH = bounds.height - 26;
+        double sw = maxW;
+        double sh = sw / aspect;
+        if (sh > maxH) {
+            sh = maxH;
+            sw = sh * aspect;
+        }
+        const double sx = (bounds.width - sw) / 2;
+        const double sy = 4 + (maxH - sh) / 2;
+        const RectF screen{sx, sy, sw, sh};
+        const double radius = 8;
+
+        painter.drawShadow(screen, radius, 8, Color::rgb(0).withAlpha(theme.darkMode ? 0.45 : 0.16), {0, 3});
+        painter.fillRoundedRect(screen, radius,
+                                LinearGradient::vertical(screen,
+                                                         theme.darkMode ? Color::rgb(0x2B303A) : Color::rgb(0xFFFFFF),
+                                                         theme.darkMode ? Color::rgb(0x171B22) : Color::rgb(0xE7ECF4)),
+                                themeCorners());
+
+        painter.save();
+        painter.clipRoundedRect(screen.adjusted(3, 3, -3, -3), std::max(2.0, radius - 3), themeCorners());
+        const RectF inner = screen.adjusted(3, 3, -3, -3);
+        painter.fillRoundedRect(inner, 0, LinearGradient::vertical(inner, theme.highlight.lighter(1.45),
+                                                                   theme.highlight.darker(1.2)));
+        painter.fillEllipse({inner.x + inner.width * 0.05, inner.y - inner.height * 0.3,
+                             inner.width * 0.55, inner.height * 1.0},
+                            Color::rgb(0xFFFFFF).withAlpha(theme.darkMode ? 0.10 : 0.22));
+        // A tiny window and dock, so the preview reads as a desktop.
+        const RectF mini{inner.x + inner.width * 0.20, inner.y + inner.height * 0.20,
+                         inner.width * 0.58, inner.height * 0.52};
+        painter.fillRoundedRect(mini, 4, Color::rgb(0xFFFFFF).withAlpha(theme.darkMode ? 0.20 : 0.72));
+        painter.fillRoundedRect({mini.x + 7, mini.y + 8, mini.width * 0.44, 2.5}, 1.25,
+                                Color::rgb(0xFFFFFF).withAlpha(0.75));
+        painter.fillRoundedRect({mini.x + 7, mini.y + 15, mini.width * 0.62, 2}, 1,
+                                Color::rgb(0xFFFFFF).withAlpha(0.45));
+        const RectF dock{inner.x + inner.width * 0.30, inner.bottom() - 13, inner.width * 0.40, 7};
+        painter.fillRoundedRect(dock, 3.5, Color::rgb(0xFFFFFF).withAlpha(theme.darkMode ? 0.26 : 0.66));
+        for (int i = 0; i < 3; ++i)
+            painter.fillEllipse({dock.x + 6 + i * 9, dock.y + 1.8, 3.4, 3.4},
+                                i == 0 ? theme.highlight : Color::rgb(0xFFFFFF).withAlpha(0.65));
+        painter.restore();
+
+        painter.strokeRoundedRect(screen.adjusted(0.5, 0.5, -0.5, -0.5), radius - 0.5,
+                                  theme.text.withAlpha(theme.darkMode ? 0.24 : 0.12),
+                                  painter.borderWidth(1), themeCorners());
+        // Stand and foot.
+        const double cx = bounds.width / 2;
+        painter.fillRoundedRect({cx - 9, screen.bottom() + 1, 18, 9}, 2,
+                                theme.text.withAlpha(theme.darkMode ? 0.30 : 0.18));
+        painter.fillRoundedRect({cx - 30, screen.bottom() + 8, 60, 4}, 2,
+                                theme.text.withAlpha(theme.darkMode ? 0.30 : 0.18));
+    }
+
+private:
+    std::string m_resolution;
+    int m_rotation = 1;
 };
 
 // A row whose control spans half of it, as the Qt version's RowSlider and
@@ -170,6 +266,7 @@ public:
     explicit DisplayPage(SettingsWindow& window)
         : Page(window, tr("Display"))
     {
+        buildHero();
         m_screens = content()->addChild<ColumnLayout>();
         m_screens->setSpacing(metrics::sectionLabelSpacing);
         m_screens->setLayoutHints({.fillWidth = true});
@@ -222,11 +319,95 @@ private:
     OutputModel& outputs() { return m_screen.outputModel(); }
     int currentRow() const { return std::max(0, m_screenTabs->currentIndex()); }
 
+    void buildHero()
+    {
+        m_hero = content()->addChild<HeroCard>();
+        m_hero->setName("display:hero");
+        m_hero->setTone(accent::blue);
+
+        RowLayout* row = m_hero->addChild<RowLayout>();
+        row->setSpacing(metrics::l);
+        row->setLayoutHints({.fillWidth = true});
+
+        m_preview = row->addChild<DisplayPreview>();
+        m_preview->setName("display:preview");
+        m_preview->setLayoutHints({.verticalAlignment = Alignment::Center});
+
+        ColumnLayout* text = row->addChild<ColumnLayout>();
+        text->setSpacing(metrics::xs);
+        text->setLayoutHints({.fillWidth = true, .verticalAlignment = Alignment::Center});
+
+        Label* eyebrow = text->addChild<Label>(tr("Current display"));
+        eyebrow->setFontSize(metrics::points(9));
+        eyebrow->setColor(ColorId::DisabledText);
+        eyebrow->setLayoutHints({.fillWidth = true});
+
+        m_heroName = text->addChild<Label>();
+        m_heroName->setName("display:hero-name");
+        m_heroName->setFontSize(metrics::points(15));
+        m_heroName->setWeight(700);
+        m_heroName->setElide(Label::Elide::Right);
+        m_heroName->setLayoutHints({.fillWidth = true});
+
+        m_heroSubtitle = text->addChild<Label>();
+        m_heroSubtitle->setName("display:hero-subtitle");
+        m_heroSubtitle->setFontSize(metrics::points(9));
+        m_heroSubtitle->setColor(ColorId::DisabledText);
+        m_heroSubtitle->setElide(Label::Elide::Right);
+        m_heroSubtitle->setLayoutHints({.fillWidth = true});
+
+        RowLayout* chips = text->addChild<RowLayout>();
+        chips->setSpacing(metrics::s);
+        chips->setLayoutHints({.fillWidth = true, .margins = {0, metrics::xs, 0, 0}});
+        m_resolutionChip = chips->addChild<HeroChip>();
+        m_resolutionChip->setName("display:chip-resolution");
+        m_refreshChip = chips->addChild<HeroChip>();
+        m_refreshChip->setName("display:chip-refresh");
+        m_refreshChip->setTone(accent::green);
+        m_scaleChip = chips->addChild<HeroChip>();
+        m_scaleChip->setName("display:chip-scale");
+        m_scaleChip->setTone(accent::orange);
+        m_primaryChip = chips->addChild<HeroChip>();
+        m_primaryChip->setName("display:chip-primary");
+        m_primaryChip->setText(tr("Primary"));
+    }
+
+    void updateHero()
+    {
+        OutputModel& model = outputs();
+        const int count = model.count();
+        m_hero->setVisible(count > 0);
+        if (count == 0)
+            return;
+        const int row = currentRow();
+        const std::string name = model.name(row).empty() ? tr("Screen") : model.name(row);
+        const std::vector<std::string> resolutions = model.resolutions(row);
+        const int resolutionIndex = model.resolutionIndex(row);
+        const std::string resolution = resolutionIndex >= 0 && resolutionIndex < int(resolutions.size())
+                ? resolutions[resolutionIndex]
+                : std::string();
+        const std::vector<std::string> rates = model.refreshRates(row);
+        const int rateIndex = model.refreshRateIndex(row);
+        const std::string refresh = rateIndex >= 0 && rateIndex < int(rates.size()) ? rates[rateIndex] : std::string();
+
+        m_heroName->setText(name);
+        m_heroSubtitle->setText(model.isEnabled(row) ? tr("Enabled") : tr("Disabled"));
+        m_preview->setDisplay(resolution, model.rotation(row));
+        m_resolutionChip->setText(resolution.empty() ? tr("Unknown") : resolution);
+        m_refreshChip->setText(refresh.empty() ? tr("Unknown") : refresh);
+        m_refreshChip->setVisible(!refresh.empty());
+        m_scaleChip->setText(percent(model.scale(row)));
+        m_primaryChip->setVisible(model.isPrimary(row));
+    }
+
     void buildModes()
     {
-        Card* card = m_screenPage->addChild<Card>(Card::Style::List);
+        Section* section = m_screenPage->addChild<Section>(tr("Display"));
+        section->setName("display:mode-section");
+        Card* card = section->addChild<Card>(Card::Style::List);
         m_brightnessRow = card->addChild<HalfRow>(tr("Brightness"));
         m_brightnessRow->setName("display:brightness");
+        m_brightnessRow->setLeading<RowIcon>("display.svg", accent::blue);
         m_brightnessRow->setInteractive(false);
         m_brightnessRow->setMinimumRowHeight(metrics::controlRowHeight);
         m_brightnessSlider = m_brightnessRow->addContent<RowSlider>();
@@ -238,18 +419,21 @@ private:
         slider->setValueToolTip([](double value) { return std::to_string(std::lround(value)); });
 
         m_resolutionRow = card->addChild<ListRow>(tr("Resolution"));
+        m_resolutionRow->setLeading<RowIcon>("display.svg", accent::purple);
         m_resolutionRow->setInteractive(false);
         m_resolution = m_resolutionRow->addContent<RowComboBox>();
         m_resolution->setName("display:resolution");
         m_resolution->onActivated = [this](int index) { outputs().setResolutionIndex(currentRow(), index); };
 
         ListRow* refreshRow = card->addChild<ListRow>(tr("Refresh rate"));
+        refreshRow->setLeading<RowIcon>("display.svg", accent::green);
         refreshRow->setInteractive(false);
         m_refreshRate = refreshRow->addContent<RowComboBox>();
         m_refreshRate->setName("display:refresh");
         m_refreshRate->onActivated = [this](int index) { outputs().setRefreshRateIndex(currentRow(), index); };
 
         ListRow* scaleRow = card->addChild<ListRow>(tr("Scale"));
+        scaleRow->setLeading<RowIcon>("display.svg", accent::orange);
         scaleRow->setInteractive(false);
         m_scale = scaleRow->addContent<RowComboBox>();
         m_scale->setName("display:scale");
@@ -260,6 +444,7 @@ private:
         };
 
         ListRow* rotationRow = card->addChild<ListRow>(tr("Rotation"));
+        rotationRow->setLeading<RowIcon>("display.svg", accent::grey);
         rotationRow->setInteractive(false);
         // Paired with the labels as the old rotation pictures were.
         m_rotation = rotationRow->addContent<RowComboBox>(
@@ -276,7 +461,9 @@ private:
     // How a screen sits among the others.
     void buildArrangement()
     {
-        m_arrangement = m_screenPage->addChild<Card>(Card::Style::List);
+        m_arrangeSection = m_screenPage->addChild<Section>(tr("Arrangement"));
+        m_arrangeSection->setName("display:arrangement-section");
+        m_arrangement = m_arrangeSection->addChild<Card>(Card::Style::List);
         m_arrangement->setName("display:arrangement");
         m_enabled = m_arrangement->addChild<SwitchRow>(tr("Enabled"));
         m_enabled->onToggled = [this](bool checked) {
@@ -316,7 +503,9 @@ private:
 
     void buildNightLight()
     {
-        m_nightCard = content()->addChild<Card>(Card::Style::List);
+        m_nightSection = content()->addChild<Section>(tr("Night Light"));
+        m_nightSection->setName("display:nightlight-section");
+        m_nightCard = m_nightSection->addChild<Card>(Card::Style::List);
         m_nightCard->setName("display:nightlight");
         m_nightSwitch = m_nightCard->addChild<SwitchRow>(tr("Night Light"));
         m_nightSwitch->onToggled = [this](bool checked) { m_nightLight.setEnabled(checked); };
@@ -421,7 +610,7 @@ private:
             const auto rotation = std::find(std::begin(rotations), std::end(rotations), model.rotation(row));
             m_rotation->setCurrentIndex(rotation == std::end(rotations) ? 0 : int(rotation - std::begin(rotations)));
 
-            m_arrangement->setVisible(count > 1);
+            m_arrangeSection->setVisible(count > 1);
             m_enabled->setChecked(model.isEnabled(row));
             m_primary->setChecked(model.isPrimary(row));
             m_primary->control()->setEnabled(model.isEnabled(row) && !model.isPrimary(row));
@@ -441,6 +630,7 @@ private:
         m_errorCard->setVisible(m_screen.loaded() && (!m_screen.available() || !m_screen.error().empty()));
         m_error->setText(m_screen.available() ? m_screen.error()
                                               : tr("Display configuration is unavailable in this session."));
+        updateHero();
         updateConfirmation();
     }
 
@@ -487,6 +677,7 @@ private:
 
     void updateNightLight()
     {
+        m_nightSection->setVisible(m_nightLight.available());
         m_nightCard->setVisible(m_nightLight.available());
         m_nightCard->setEnabled(m_nightLight.loaded());
         m_nightSwitch->setChecked(m_nightLight.enabled());
@@ -511,6 +702,16 @@ private:
     base::Timer m_temperatureTimer;
     double m_pendingTemperature = 0;
     std::vector<std::string> m_tabNames;
+    HeroCard* m_hero = nullptr;
+    DisplayPreview* m_preview = nullptr;
+    Label* m_heroName = nullptr;
+    Label* m_heroSubtitle = nullptr;
+    HeroChip* m_resolutionChip = nullptr;
+    HeroChip* m_refreshChip = nullptr;
+    HeroChip* m_scaleChip = nullptr;
+    HeroChip* m_primaryChip = nullptr;
+    Section* m_arrangeSection = nullptr;
+    Section* m_nightSection = nullptr;
     ColumnLayout* m_screens;
     SectionLabel* m_screenName;
     SegmentedControl* m_screenTabs;

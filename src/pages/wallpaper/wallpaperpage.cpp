@@ -11,12 +11,17 @@
 #include "pages/wallpaper/wallpapergrid.h"
 #include "pages/wallpaper/wallpapers.h"
 #include "ui/file_chooser.h"
+#include "ui/image_view.h"
 #include "ui/label.h"
 #include "ui/layout.h"
 #include "ui/menu.h"
 #include "ui/cell_layout.h"
+#include "ui/painter.h"
+#include "ui/theme.h"
 #include "widgets/card.h"
+#include "widgets/hero.h"
 #include "widgets/metrics.h"
+#include "widgets/sections.h"
 #include "window/page.h"
 #include "window/pagelist.h"
 #include "window/settingswindow.h"
@@ -25,10 +30,95 @@ using namespace Lingmo;
 using namespace Lingmo::ui;
 using Lingmo::i18n::format;
 using Lingmo::i18n::tr;
+using Lingmo::i18n::trn;
 
 namespace settings {
 
 namespace {
+
+// The current background in the hero card: the wallpaper itself clipped to
+// rounded corners, or the chosen plain colour.
+class BackgroundPreview : public View
+{
+public:
+    BackgroundPreview()
+    {
+        m_image = addChild<ImageView>();
+        m_image->setThumbnail(true);
+        m_image->setFillMode(ImageView::FillMode::PreserveAspectCrop);
+        m_image->setSourceSize({208, 120});
+        m_image->setVisible(false);
+    }
+
+    void setCurrent(const std::string& path, bool imageSelected, const std::string& color)
+    {
+        m_imageSelected = imageSelected;
+        m_color = parseColor(color);
+        if (imageSelected) {
+            if (m_path != path) {
+                m_path = path;
+                m_image->setSource(path);
+            }
+            m_image->setVisible(!path.empty());
+        } else {
+            m_image->setVisible(false);
+        }
+        requestPaint();
+    }
+
+    SizeF sizeHint() const override { return {208, 120}; }
+
+protected:
+    void layout() override
+    {
+        m_image->setCornerRadius(Theme::current().bigRadius + 2, themeCorners());
+        m_image->setGeometry(localRect());
+    }
+
+    void paint(Painter& painter) override
+    {
+        const Theme& theme = Theme::current();
+        const RectF bounds = localRect();
+        const double radius = theme.bigRadius + 2;
+        if (!m_imageSelected) {
+            painter.fillRoundedRect(bounds, radius, m_color, themeCorners());
+        } else if (m_path.empty()) {
+            painter.fillRoundedRect(bounds, radius,
+                                    LinearGradient::vertical(bounds, theme.highlight.lighter(1.7),
+                                                             theme.highlight.darker(1.15)),
+                                    themeCorners());
+            painter.fillEllipse({bounds.x + bounds.width * 0.12, bounds.y - bounds.height * 0.3,
+                                 bounds.width * 0.55, bounds.height * 1.0},
+                                Color::rgb(0xFFFFFF).withAlpha(theme.darkMode ? 0.06 : 0.16));
+        }
+        painter.strokeRoundedRect(bounds.adjusted(0.5, 0.5, -0.5, -0.5), radius - 0.5,
+                                  theme.text.withAlpha(theme.darkMode ? 0.16 : 0.10),
+                                  painter.borderWidth(1), themeCorners());
+    }
+
+private:
+    static Color parseColor(const std::string& text)
+    {
+        if (text.size() != 7 || text[0] != '#')
+            return Color::rgb(0x2B8ADA);
+        try {
+            return Color::rgb(uint32_t(std::stoul(text.substr(1), nullptr, 16)));
+        } catch (...) {
+            return Color::rgb(0x2B8ADA);
+        }
+    }
+
+    ImageView* m_image = nullptr;
+    std::string m_path;
+    bool m_imageSelected = true;
+    Color m_color = Color::rgb(0x2B8ADA);
+};
+
+std::string fileName(const std::string& path)
+{
+    const auto slash = path.find_last_of('/');
+    return slash == std::string::npos ? path : path.substr(slash + 1);
+}
 
 class WallpaperPage : public Page
 {
@@ -36,7 +126,11 @@ public:
     explicit WallpaperPage(SettingsWindow& window)
         : Page(window, tr("Wallpaper"))
     {
-        Card* card = content()->addChild<Card>();
+        buildHero();
+
+        Section* library = content()->addChild<Section>(tr("Wallpapers"));
+        library->setName("wallpaper:library");
+        Card* card = library->addChild<Card>();
         card->setSpacing(metrics::sectionSpacing);
 
         m_user = card->addChild<WallpaperGrid>(tr("Your wallpapers"));
@@ -58,10 +152,25 @@ public:
         m_folderColumn->setSpacing(metrics::sectionSpacing);
         m_folderColumn->setLayoutHints({.fillWidth = true});
 
-        ColumnLayout* colors = card->addChild<ColumnLayout>();
-        colors->setSpacing(metrics::cardSpacing);
-        colors->setLayoutHints({.fillWidth = true});
-        colors->addChild<Label>(tr("Colors"));
+        Card* colors = content()->addChild<Card>();
+        colors->setName("wallpaper:colors-card");
+        RowLayout* colorsHeader = colors->addChild<RowLayout>();
+        colorsHeader->setSpacing(metrics::m);
+        colorsHeader->setLayoutHints({.fillWidth = true});
+        GlyphTile* colorsIcon = colorsHeader->addChild<GlyphTile>("wallpaper.svg", accent::blue, 28);
+        colorsIcon->setLayoutHints({.verticalAlignment = Alignment::Center});
+        ColumnLayout* colorsText = colorsHeader->addChild<ColumnLayout>();
+        colorsText->setSpacing(0);
+        colorsText->setLayoutHints({.fillWidth = true, .verticalAlignment = Alignment::Center});
+        Label* colorsTitle = colorsText->addChild<Label>(tr("Colors"));
+        colorsTitle->setFontSize(metrics::points(10));
+        colorsTitle->setWeight(600);
+        colorsTitle->setLayoutHints({.fillWidth = true});
+        Label* colorsSubtitle = colorsText->addChild<Label>(tr("Use a plain colour as the desktop background"));
+        colorsSubtitle->setFontSize(metrics::points(8));
+        colorsSubtitle->setColor(ColorId::DisabledText);
+        colorsSubtitle->setElide(Label::Elide::Right);
+        colorsSubtitle->setLayoutHints({.fillWidth = true});
         m_swatches = colors->addChild<ColorSwatches>();
         m_swatches->setName("wallpaper:colors");
         m_swatches->setLayoutHints({.fillWidth = true});
@@ -84,6 +193,53 @@ public:
     }
 
 private:
+    void buildHero()
+    {
+        m_hero = content()->addChild<HeroCard>();
+        m_hero->setName("wallpaper:hero");
+        m_hero->setTone(accent::blue);
+
+        RowLayout* row = m_hero->addChild<RowLayout>();
+        row->setSpacing(metrics::l);
+        row->setLayoutHints({.fillWidth = true});
+
+        m_preview = row->addChild<BackgroundPreview>();
+        m_preview->setName("wallpaper:preview");
+        m_preview->setLayoutHints({.verticalAlignment = Alignment::Center});
+
+        ColumnLayout* text = row->addChild<ColumnLayout>();
+        text->setSpacing(metrics::xs);
+        text->setLayoutHints({.fillWidth = true, .verticalAlignment = Alignment::Center});
+
+        Label* eyebrow = text->addChild<Label>(tr("Current background"));
+        eyebrow->setFontSize(metrics::points(9));
+        eyebrow->setColor(ColorId::DisabledText);
+        eyebrow->setLayoutHints({.fillWidth = true});
+
+        m_currentLabel = text->addChild<Label>();
+        m_currentLabel->setName("wallpaper:current");
+        m_currentLabel->setFontSize(metrics::points(15));
+        m_currentLabel->setWeight(700);
+        m_currentLabel->setElide(Label::Elide::Right);
+        m_currentLabel->setLayoutHints({.fillWidth = true});
+
+        m_currentSubtitle = text->addChild<Label>();
+        m_currentSubtitle->setName("wallpaper:current-subtitle");
+        m_currentSubtitle->setFontSize(metrics::points(9));
+        m_currentSubtitle->setColor(ColorId::DisabledText);
+        m_currentSubtitle->setElide(Label::Elide::Right);
+        m_currentSubtitle->setLayoutHints({.fillWidth = true});
+
+        RowLayout* chips = text->addChild<RowLayout>();
+        chips->setSpacing(metrics::s);
+        chips->setLayoutHints({.fillWidth = true, .margins = {0, metrics::xs, 0, 0}});
+        m_modeChip = chips->addChild<HeroChip>();
+        m_modeChip->setName("wallpaper:chip-mode");
+        m_countChip = chips->addChild<HeroChip>();
+        m_countChip->setName("wallpaper:chip-count");
+        m_countChip->setTone(Theme::current().disabledText.lighter(1.6));
+    }
+
     std::vector<std::string> folderWallpapers(const std::string& folder) const
     {
         std::vector<std::string> images = m_appearance.wallpaperFolderImages(folder);
@@ -125,7 +281,8 @@ private:
 
     void update()
     {
-        m_user->setWallpapers(m_appearance.userWallpapers());
+        const std::vector<std::string> userWallpapers = m_appearance.userWallpapers();
+        m_user->setWallpapers(userWallpapers);
 
         const std::vector<std::string> folders = m_appearance.wallpaperFolders();
         if (folders != m_folders) {
@@ -147,16 +304,39 @@ private:
 
         const bool imageSelected = m_appearance.backgroundType() == 0;
         const std::string current = m_appearance.wallpaper();
+        const std::string color = m_appearance.backgroundColor();
         m_user->setCurrent(current, imageSelected);
         m_system->setCurrent(current, imageSelected);
         for (WallpaperGrid* grid : m_folderGrids)
             grid->setCurrent(current, imageSelected);
-        m_swatches->setCurrent(m_appearance.backgroundColor(), m_appearance.backgroundType() == 1);
+        m_swatches->setCurrent(color, !imageSelected);
+
+        m_preview->setCurrent(current, imageSelected, color);
+        if (imageSelected) {
+            const std::string name = fileName(current);
+            m_currentLabel->setText(name.empty() ? tr("No wallpaper selected") : name);
+            m_currentSubtitle->setText(tr("Shown on the desktop, the lock screen and the login window"));
+            m_modeChip->setText(tr("Picture"));
+            m_modeChip->setTone(accent::blue);
+        } else {
+            m_currentLabel->setText(tr("Solid color"));
+            m_currentSubtitle->setText(color.empty() ? tr("No color selected") : color);
+            m_modeChip->setText(tr("Color"));
+            m_modeChip->setTone(accent::orange);
+        }
+        const size_t total = userWallpapers.size() + wallpapers::system().size();
+        m_countChip->setText(trn("{n} wallpaper", "{n} wallpapers", total));
     }
 
     appearance::Appearance m_appearance;
     base::Subscription m_changed;
     base::Subscription m_folderImagesChanged;
+    HeroCard* m_hero = nullptr;
+    BackgroundPreview* m_preview = nullptr;
+    Label* m_currentLabel = nullptr;
+    Label* m_currentSubtitle = nullptr;
+    HeroChip* m_modeChip = nullptr;
+    HeroChip* m_countChip = nullptr;
     WallpaperGrid* m_user;
     WallpaperGrid* m_system;
     ColumnLayout* m_folderColumn;

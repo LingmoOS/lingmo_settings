@@ -13,9 +13,13 @@
 #include "pages/keyboard/inputmethod.h"
 #include "pages/keyboard/keyboard.h"
 #include "ui/label.h"
+#include "ui/painter.h"
 #include "ui/theme.h"
 #include "widgets/card.h"
+#include "widgets/hero.h"
 #include "widgets/listrow.h"
+#include "widgets/metrics.h"
+#include "widgets/rowicon.h"
 #include "widgets/sections.h"
 #include "widgets/sliderrow.h"
 #include "window/page.h"
@@ -67,16 +71,100 @@ private:
     Label* m_label;
 };
 
+// A compact keyboard drawn from the current shortcut convention: the key
+// that works as the shortcut modifier takes the accent.
+class KeyboardPreview : public View
+{
+public:
+    void setConvention(const std::string& convention)
+    {
+        if (m_convention == convention)
+            return;
+        m_convention = convention;
+        requestPaint();
+    }
+
+    SizeF sizeHint() const override { return {188, 108}; }
+
+protected:
+    void paint(Painter& painter) override
+    {
+        const Theme& theme = Theme::current();
+        const RectF bounds = localRect();
+        const RectF deck{bounds.x + 4, bounds.y + 10, bounds.width - 8, bounds.height - 20};
+        painter.drawShadow(deck, 10, 8, Color::rgb(0).withAlpha(theme.darkMode ? 0.42 : 0.14), {0, 3});
+        painter.fillRoundedRect(deck, 10,
+                                LinearGradient::vertical(deck,
+                                                         theme.darkMode ? Color::rgb(0x333946) : Color::rgb(0xF3F6FA),
+                                                         theme.darkMode ? Color::rgb(0x1C212A) : Color::rgb(0xDDE3EC)),
+                                themeCorners());
+        painter.strokeRoundedRect(deck.adjusted(0.5, 0.5, -0.5, -0.5), 9.5,
+                                  theme.text.withAlpha(theme.darkMode ? 0.24 : 0.12),
+                                  painter.borderWidth(1), themeCorners());
+
+        const double padX = 12;
+        const double padTop = deck.y + 10;
+        const double gap = 3.5;
+        const double rowH = 9;
+        const double usableW = deck.width - 2 * padX;
+        const Color keyFill = theme.darkMode ? Color::rgb(0x4A5160) : Color::rgb(0xFFFFFF);
+        const Color keyEdge = theme.text.withAlpha(theme.darkMode ? 0.20 : 0.10);
+        // Four key rows: three full rows and a bottom row with a wide space bar.
+        for (int row = 0; row < 3; ++row) {
+            const int count = 10;
+            const double kw = (usableW - (count - 1) * gap) / count;
+            for (int i = 0; i < count; ++i) {
+                const double x = deck.x + padX + i * (kw + gap);
+                const double y = padTop + row * (rowH + gap);
+                const bool accent = row == 2 && i == 0 && m_convention == "command";
+                painter.fillRoundedRect({x, y, kw, rowH}, 2.5, accent ? theme.highlight : keyFill);
+                if (!accent)
+                    painter.strokeRoundedRect({x + 0.5, y + 0.5, kw - 1, rowH - 1}, 2, keyEdge,
+                                              painter.borderWidth(1));
+            }
+        }
+        const double bottomY = padTop + 3 * (rowH + gap);
+        const double kw = (usableW - 6 * gap) / 7;
+        // Ctrl, Option, Space, Command and the arrow cluster.
+        const bool ctrlAccent = m_convention != "command";
+        const double ctrlW = kw * 1.3;
+        const double cmdW = kw * 1.3;
+        const double spaceW = usableW - 2 * ctrlW - cmdW - 2 * gap;
+        double x = deck.x + padX;
+        const auto key = [&](double width, bool accent) {
+            painter.fillRoundedRect({x, bottomY, width, rowH}, 2.5, accent ? theme.highlight : keyFill);
+            if (!accent)
+                painter.strokeRoundedRect({x + 0.5, bottomY + 0.5, width - 1, rowH - 1}, 2, keyEdge,
+                                          painter.borderWidth(1));
+            x += width + gap;
+        };
+        key(ctrlW, ctrlAccent);
+        key(kw * 0.9, false);
+        key(spaceW, false);
+        key(kw * 0.9, false);
+        key(cmdW, !ctrlAccent);
+        const double left = x;
+        key(kw, false);
+        key(std::max(4.0, usableW - (left - deck.x - padX) - kw - gap), false);
+    }
+
+private:
+    std::string m_convention = "pc";
+};
+
 class KeyboardPage : public Page
 {
 public:
     explicit KeyboardPage(SettingsWindow& window)
         : Page(window, tr("Keyboard"))
     {
+        buildHero();
+
         auto* screenSection = content()->addChild<Section>(tr("Screen keyboard"));
         auto* screenCard = screenSection->addChild<Card>(Card::Style::List);
         auto* screenRow = screenCard->addChild<ListRow>(tr("Type using the mouse or touch screen"));
         screenRow->setInteractive(false);
+        screenRow->setLeading<RowIcon>("keyboard.svg", accent::purple);
         m_screenButton = screenRow->addContent<Button>(tr("Show keyboard"));
         m_screenButton->setName("keyboard:screen-keyboard");
         m_screenButton->setEnabled(false);
@@ -114,21 +202,27 @@ public:
         m_command->onClicked = [this] { m_keyboard.setShortcutConvention("command"); };
         m_conventionNote = m_shortcutKey->addChild<Footnote>();
 
-        Card* navigation = content()->addChild<Card>(Card::Style::List);
+        Section* navigationSection = content()->addChild<Section>(tr("Layout and shortcuts"));
+        Card* navigation = navigationSection->addChild<Card>(Card::Style::List);
         m_layout = navigation->addChild<NavigationItem>(tr("Layout"));
+        m_layout->setLeading<RowIcon>("keyboard.svg", accent::blue);
         m_layout->onClicked = [&window] { window.pushPage("keyboardlayout"); };
         NavigationItem* shortcuts = navigation->addChild<NavigationItem>(tr("Keyboard Shortcuts"));
+        shortcuts->setLeading<RowIcon>("keyboard.svg", accent::orange);
         shortcuts->onClicked = [&window] { window.pushPage("shortcuts"); };
 
         m_repeatCard = content()->addChild<Card>(Card::Style::List);
         m_repeatCard->setName("keyboard:repeat");
         m_repeat = m_repeatCard->addChild<SwitchRow>(tr("Key repeat"));
+        m_repeat->setLeading<RowIcon>("keyboard.svg", accent::green);
         m_repeat->onToggled = [this](bool checked) { m_keyboard.setRepeatEnabled(checked); };
         m_delay = m_repeatCard->addChild<SliderRow>(tr("Delay until repeat"));
+        m_delay->setLeading<RowIcon>("keyboard.svg", accent::green);
         m_delay->setRange(0, double(kRepeatDelays.size() - 1));
         m_delay->setStepSize(1);
         m_delay->onMoved = [this](double value) { m_keyboard.setRepeatDelay(kRepeatDelays[size_t(std::round(value))]); };
         m_rate = m_repeatCard->addChild<SliderRow>(tr("Repeat rate"));
+        m_rate->setLeading<RowIcon>("keyboard.svg", accent::green);
         m_rate->setRange(0, double(kRepeatIntervals.size() - 1));
         m_rate->setStepSize(1);
         m_rate->onMoved = [this](double value) {
@@ -142,6 +236,56 @@ public:
     }
 
 private:
+    void buildHero()
+    {
+        m_hero = content()->addChild<HeroCard>();
+        m_hero->setName("keyboard:hero");
+        m_hero->setTone(accent::purple);
+
+        RowLayout* row = m_hero->addChild<RowLayout>();
+        row->setSpacing(metrics::l);
+        row->setLayoutHints({.fillWidth = true});
+
+        m_preview = row->addChild<KeyboardPreview>();
+        m_preview->setName("keyboard:preview");
+        m_preview->setLayoutHints({.verticalAlignment = Alignment::Center});
+
+        ColumnLayout* text = row->addChild<ColumnLayout>();
+        text->setSpacing(metrics::xs);
+        text->setLayoutHints({.fillWidth = true, .verticalAlignment = Alignment::Center});
+
+        Label* eyebrow = text->addChild<Label>(tr("Input device"));
+        eyebrow->setFontSize(metrics::points(9));
+        eyebrow->setColor(ColorId::DisabledText);
+        eyebrow->setLayoutHints({.fillWidth = true});
+
+        m_heroTitle = text->addChild<Label>();
+        m_heroTitle->setName("keyboard:hero-title");
+        m_heroTitle->setFontSize(metrics::points(15));
+        m_heroTitle->setWeight(700);
+        m_heroTitle->setElide(Label::Elide::Right);
+        m_heroTitle->setLayoutHints({.fillWidth = true});
+
+        m_heroSubtitle = text->addChild<Label>();
+        m_heroSubtitle->setName("keyboard:hero-subtitle");
+        m_heroSubtitle->setFontSize(metrics::points(9));
+        m_heroSubtitle->setColor(ColorId::DisabledText);
+        m_heroSubtitle->setElide(Label::Elide::Right);
+        m_heroSubtitle->setLayoutHints({.fillWidth = true});
+
+        RowLayout* chips = text->addChild<RowLayout>();
+        chips->setSpacing(metrics::s);
+        chips->setLayoutHints({.fillWidth = true, .margins = {0, metrics::xs, 0, 0}});
+        m_layoutChip = chips->addChild<HeroChip>();
+        m_layoutChip->setName("keyboard:chip-layout");
+        m_conventionChip = chips->addChild<HeroChip>();
+        m_conventionChip->setName("keyboard:chip-convention");
+        m_conventionChip->setTone(accent::purple);
+        m_repeatChip = chips->addChild<HeroChip>();
+        m_repeatChip->setName("keyboard:chip-repeat");
+        m_repeatChip->setTone(accent::green);
+    }
+
     void updateInputMethods()
     {
         const bool available = m_inputMethod.isAvailable();
@@ -195,8 +339,26 @@ private:
         m_delay->setValue(nearestStop(kRepeatDelays, m_keyboard.repeatDelay()));
         m_rate->setEnabled(repeat);
         m_rate->setValue(nearestStop(kRepeatIntervals, m_keyboard.repeatInterval()));
+
+        m_preview->setConvention(convention);
+        const std::string layoutName = m_keyboard.layoutName();
+        m_heroTitle->setText(layoutName.empty() ? tr("Keyboard") : layoutName);
+        m_heroSubtitle->setText(available ? (convention == "command" ? tr("Command is the shortcut key")
+                                                                     : tr("Ctrl is the shortcut key"))
+                                          : tr("No keyboard service is running"));
+        m_layoutChip->setVisible(!layoutName.empty());
+        m_layoutChip->setText(layoutName);
+        m_conventionChip->setText(convention == "command" ? trc("key", "Command") : trc("key", "Ctrl"));
+        m_repeatChip->setText(repeat ? tr("Key repeat on") : tr("Key repeat off"));
     }
 
+    HeroCard* m_hero = nullptr;
+    KeyboardPreview* m_preview = nullptr;
+    Label* m_heroTitle = nullptr;
+    Label* m_heroSubtitle = nullptr;
+    HeroChip* m_layoutChip = nullptr;
+    HeroChip* m_conventionChip = nullptr;
+    HeroChip* m_repeatChip = nullptr;
     Button* m_screenButton;
     Footnote* m_screenNote;
     base::dbus::NameWatch m_screenWatch;

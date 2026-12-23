@@ -6,15 +6,23 @@
 
 #include "base/i18n.h"
 #include "pages/mouse/mouse.h"
+#include "ui/label.h"
+#include "ui/painter.h"
 #include "ui/slider.h"
+#include "ui/theme.h"
 #include "widgets/card.h"
+#include "widgets/hero.h"
 #include "widgets/listrow.h"
+#include "widgets/metrics.h"
+#include "widgets/rowicon.h"
+#include "widgets/sections.h"
 #include "widgets/sliderrow.h"
 #include "window/page.h"
 #include "window/pagelist.h"
 
 using namespace Lingmo;
 using namespace Lingmo::ui;
+using Lingmo::i18n::format;
 using Lingmo::i18n::tr;
 
 namespace settings {
@@ -37,50 +45,197 @@ static double speedForStep(int step)
 
 namespace {
 
+// A schematic mouse: the primary button takes the accent, the wheel sits
+// between the buttons, and the side the primary button is on follows the
+// left-handed setting.
+class MousePreview : public View
+{
+public:
+    void setState(bool leftHanded, bool naturalScroll)
+    {
+        if (m_leftHanded == leftHanded && m_naturalScroll == naturalScroll)
+            return;
+        m_leftHanded = leftHanded;
+        m_naturalScroll = naturalScroll;
+        requestPaint();
+    }
+
+    SizeF sizeHint() const override { return {150, 108}; }
+
+protected:
+    void paint(Painter& painter) override
+    {
+        const Theme& theme = Theme::current();
+        const RectF bounds = localRect();
+        const double w = 58;
+        const double h = 88;
+        const RectF body{(bounds.width - w) / 2, (bounds.height - h) / 2, w, h};
+        const double radius = w / 2;
+
+        painter.drawShadow(body, radius, 10, Color::rgb(0).withAlpha(theme.darkMode ? 0.45 : 0.16), {0, 4});
+        painter.fillRoundedRect(body, radius,
+                                LinearGradient::vertical(body,
+                                                         theme.darkMode ? Color::rgb(0x343A46) : Color::rgb(0xFFFFFF),
+                                                         theme.darkMode ? Color::rgb(0x1D222B) : Color::rgb(0xE6EBF3)),
+                                themeCorners());
+
+        // The two buttons share the top third, split down the middle.
+        const RectF buttons{body.x + 3, body.y + 3, w - 6, h * 0.36};
+        painter.save();
+        painter.clipRoundedRect(body.adjusted(3, 3, -3, -3), radius - 3, themeCorners());
+        const RectF primary = m_leftHanded ? RectF{buttons.x + buttons.width / 2, buttons.y, buttons.width / 2, buttons.height}
+                                           : RectF{buttons.x, buttons.y, buttons.width / 2, buttons.height};
+        painter.fillRect(primary, theme.highlight.withAlpha(theme.darkMode ? 0.55 : 0.30));
+        painter.fillRect({body.x + w / 2 - 0.5, buttons.y, 1, buttons.height}, theme.text.withAlpha(0.10));
+        painter.fillRect({buttons.x, buttons.y + buttons.height - 0.5, buttons.width, 1}, theme.text.withAlpha(0.10));
+        // Scroll wheel and a small direction mark on it.
+        const RectF wheel{body.x + w / 2 - 4, buttons.y + 9, 8, 18};
+        painter.fillRoundedRect(wheel, 4, theme.text.withAlpha(theme.darkMode ? 0.55 : 0.32));
+        const Color arrow = Color::rgb(0xFFFFFF).withAlpha(0.9);
+        const double ax = wheel.x + wheel.width / 2;
+        const double ay = wheel.y + wheel.height / 2;
+        if (m_naturalScroll) {
+            painter.drawLine({ax - 2.5, ay + 2}, {ax, ay - 1}, arrow, 1.4);
+            painter.drawLine({ax, ay - 1}, {ax + 2.5, ay + 2}, arrow, 1.4);
+        } else {
+            painter.drawLine({ax - 2.5, ay - 2}, {ax, ay + 1}, arrow, 1.4);
+            painter.drawLine({ax, ay + 1}, {ax + 2.5, ay - 2}, arrow, 1.4);
+        }
+        painter.restore();
+        painter.strokeRoundedRect(body.adjusted(0.5, 0.5, -0.5, -0.5), radius - 0.5,
+                                  theme.text.withAlpha(theme.darkMode ? 0.24 : 0.12),
+                                  painter.borderWidth(1), themeCorners());
+    }
+
+private:
+    bool m_leftHanded = false;
+    bool m_naturalScroll = false;
+};
+
 class MousePage : public Page
 {
 public:
     explicit MousePage(SettingsWindow& window)
         : Page(window, tr("Mouse"))
     {
-        m_card = content()->addChild<Card>(Card::Style::List);
+        buildHero();
+
+        Section* pointer = content()->addChild<Section>(tr("Pointer"));
+        pointer->setName("mouse:pointer");
+        m_card = pointer->addChild<Card>(Card::Style::List);
         m_card->setName("mouse:card");
         m_leftHanded = m_card->addChild<SwitchRow>(tr("Left hand"));
         m_leftHanded->setName("mouse:leftHanded");
+        m_leftHanded->setLeading<RowIcon>("cursor.svg", accent::blue);
         m_leftHanded->onToggled = [this](bool checked) { m_mouse.setLeftHanded(checked); };
-        m_naturalScroll = m_card->addChild<SwitchRow>(tr("Natural scrolling"));
-        m_naturalScroll->onToggled = [this](bool checked) { m_mouse.setNaturalScroll(checked); };
         m_acceleration = m_card->addChild<SwitchRow>(tr("Mouse acceleration"));
+        m_acceleration->setLeading<RowIcon>("cursor.svg", accent::purple);
         m_acceleration->onToggled = [this](bool checked) { m_mouse.setAcceleration(checked); };
         m_speed = m_card->addChild<SliderRow>(tr("Pointer speed"));
         m_speed->setName("mouse:speed");
+        m_speed->setLeading<RowIcon>("cursor.svg", accent::blue);
         m_speed->setRange(0, kSteps);
         m_speed->setStepSize(1);
         m_speed->slider()->setSnapMode(Slider::SnapMode::SnapAlways);
         m_speed->onMoved = [this](double value) { m_mouse.setPointerAcceleration(speedForStep(int(std::round(value)))); };
 
-        auto *locatorCard = content()->addChild<Card>(Card::Style::List);
+        Section* scrolling = content()->addChild<Section>(tr("Scrolling"));
+        scrolling->setName("mouse:scrolling");
+        Card* scrollCard = scrolling->addChild<Card>(Card::Style::List);
+        m_naturalScroll = scrollCard->addChild<SwitchRow>(tr("Natural scrolling"));
+        m_naturalScroll->setLeading<RowIcon>("cursor.svg", accent::green);
+        m_naturalScroll->onToggled = [this](bool checked) { m_mouse.setNaturalScroll(checked); };
+
+        Section* locate = content()->addChild<Section>(tr("Locate"));
+        locate->setName("mouse:locate");
+        Card* locatorCard = locate->addChild<Card>(Card::Style::List);
         m_locator = locatorCard->addChild<SwitchRow>(tr("Shake pointer to locate"));
         m_locator->setName("mouse:shakeToLocate");
+        m_locator->setLeading<RowIcon>("cursor.svg", accent::orange);
         m_locator->onToggled = [this](bool checked) { m_mouse.setShakeToLocate(checked); };
+        locate->addChild<Footnote>(tr("Shake the pointer quickly to make it grow and stand out on screen."));
+
         m_changed = m_mouse.changed().connect([this] { update(); });
         update();
     }
 
 private:
+    void buildHero()
+    {
+        m_hero = content()->addChild<HeroCard>();
+        m_hero->setName("mouse:hero");
+        m_hero->setTone(accent::blue);
+
+        RowLayout* row = m_hero->addChild<RowLayout>();
+        row->setSpacing(metrics::l);
+        row->setLayoutHints({.fillWidth = true});
+
+        m_preview = row->addChild<MousePreview>();
+        m_preview->setName("mouse:preview");
+        m_preview->setLayoutHints({.verticalAlignment = Alignment::Center});
+
+        ColumnLayout* text = row->addChild<ColumnLayout>();
+        text->setSpacing(metrics::xs);
+        text->setLayoutHints({.fillWidth = true, .verticalAlignment = Alignment::Center});
+
+        Label* eyebrow = text->addChild<Label>(tr("Pointer device"));
+        eyebrow->setFontSize(metrics::points(9));
+        eyebrow->setColor(ColorId::DisabledText);
+        eyebrow->setLayoutHints({.fillWidth = true});
+
+        Label* title = text->addChild<Label>(tr("Mouse"));
+        title->setName("mouse:hero-title");
+        title->setFontSize(metrics::points(15));
+        title->setWeight(700);
+        title->setLayoutHints({.fillWidth = true});
+
+        m_subtitle = text->addChild<Label>();
+        m_subtitle->setName("mouse:hero-subtitle");
+        m_subtitle->setFontSize(metrics::points(9));
+        m_subtitle->setColor(ColorId::DisabledText);
+        m_subtitle->setElide(Label::Elide::Right);
+        m_subtitle->setLayoutHints({.fillWidth = true});
+
+        RowLayout* chips = text->addChild<RowLayout>();
+        chips->setSpacing(metrics::s);
+        chips->setLayoutHints({.fillWidth = true, .margins = {0, metrics::xs, 0, 0}});
+        m_handChip = chips->addChild<HeroChip>();
+        m_handChip->setName("mouse:chip-hand");
+        m_speedChip = chips->addChild<HeroChip>();
+        m_speedChip->setName("mouse:chip-speed");
+        m_speedChip->setTone(accent::green);
+        m_accelerationChip = chips->addChild<HeroChip>();
+        m_accelerationChip->setName("mouse:chip-acceleration");
+        m_accelerationChip->setTone(accent::orange);
+    }
+
     void update()
     {
+        const bool available = m_mouse.isAvailable();
         m_locator->setEnabled(m_mouse.locatorAvailable());
         m_locator->setChecked(m_mouse.shakeToLocate());
-        m_card->setEnabled(m_mouse.isAvailable());
+        m_card->setEnabled(available);
         m_leftHanded->setChecked(m_mouse.leftHanded());
         m_naturalScroll->setChecked(m_mouse.naturalScroll());
         m_acceleration->setChecked(m_mouse.acceleration());
         m_speed->setValue(stepForSpeed(m_mouse.pointerAcceleration()));
+
+        m_preview->setState(m_mouse.leftHanded(), m_mouse.naturalScroll());
+        m_subtitle->setText(available ? tr("Connected and ready to use") : tr("No mouse is connected"));
+        m_handChip->setText(m_mouse.leftHanded() ? tr("Left hand") : tr("Right hand"));
+        m_speedChip->setText(format(tr("Speed {percent}%"),
+                                    {{"percent", std::to_string(int(std::lround(m_speed->value() * 100 / kSteps)))}}));
+        m_accelerationChip->setText(m_mouse.acceleration() ? tr("Acceleration on") : tr("Acceleration off"));
     }
 
     Mouse m_mouse;
     base::Subscription m_changed;
+    HeroCard* m_hero = nullptr;
+    MousePreview* m_preview = nullptr;
+    Label* m_subtitle = nullptr;
+    HeroChip* m_handChip = nullptr;
+    HeroChip* m_speedChip = nullptr;
+    HeroChip* m_accelerationChip = nullptr;
     Card* m_card;
     SwitchRow* m_leftHanded;
     SwitchRow* m_locator;

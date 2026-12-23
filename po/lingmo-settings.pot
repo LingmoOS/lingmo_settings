@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: lingmo-settings\n"
 "Report-Msgid-Bugs-To: https://github.com/LingmoOS\n"
-"POT-Creation-Date: 2026-12-23 03:48+0800\n"
+"POT-Creation-Date: 2026-12-23 11:45+0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -32,6 +32,7 @@ msgid "{minutes} minutes"
 msgstr ""
 
 #: src/pages/about/aboutinfo.cpp src/pages/about/aboutpage.cpp
+#: src/pages/display/displaypage.cpp
 msgid "Unknown"
 msgstr ""
 
@@ -138,7 +139,7 @@ msgstr ""
 msgid "System details"
 msgstr ""
 
-#: src/pages/about/aboutpage.cpp
+#: src/pages/about/aboutpage.cpp src/pages/touchpad/touchpadpage.cpp
 msgid "Device"
 msgstr ""
 
@@ -999,6 +1000,26 @@ msgid "{item} (Recommended)"
 msgstr ""
 
 #: src/pages/display/displaypage.cpp
+msgid "Current display"
+msgstr ""
+
+#: src/pages/display/displaypage.cpp
+msgid "Primary"
+msgstr ""
+
+#: src/pages/display/displaypage.cpp
+msgid "Screen"
+msgstr ""
+
+#: src/pages/display/displaypage.cpp src/pages/touchpad/touchpadpage.cpp
+msgid "Enabled"
+msgstr ""
+
+#: src/pages/display/displaypage.cpp src/pages/touchpad/touchpadpage.cpp
+msgid "Disabled"
+msgstr ""
+
+#: src/pages/display/displaypage.cpp
 msgid "Brightness"
 msgstr ""
 
@@ -1024,11 +1045,7 @@ msgid "Normal"
 msgstr ""
 
 #: src/pages/display/displaypage.cpp
-msgid "Enabled"
-msgstr ""
-
-#: src/pages/display/displaypage.cpp
-msgid "Primary"
+msgid "Arrangement"
 msgstr ""
 
 #: src/pages/display/displaypage.cpp src/pages/dock/dockpage.cpp
@@ -1087,10 +1104,6 @@ msgstr ""
 
 #: src/pages/display/displaypage.cpp
 msgid "To"
-msgstr ""
-
-#: src/pages/display/displaypage.cpp
-msgid "Screen"
 msgstr ""
 
 #: src/pages/display/displaypage.cpp
@@ -1487,6 +1500,10 @@ msgstr ""
 msgid "Shortcut key"
 msgstr ""
 
+#: src/pages/keyboard/keyboardpage.cpp
+msgid "Layout and shortcuts"
+msgstr ""
+
 #: src/pages/keyboard/keyboardpage.cpp src/pages/keyboard/layoutpage.cpp
 msgid "Layout"
 msgstr ""
@@ -1509,11 +1526,35 @@ msgid "Repeat rate"
 msgstr ""
 
 #: src/pages/keyboard/keyboardpage.cpp
+msgid "Input device"
+msgstr ""
+
+#: src/pages/keyboard/keyboardpage.cpp
 msgid "The key next to the space bar works as Command and the one beside it as Option, on any keyboard: Command+C copies, Command+Tab switches windows, Command+Q quits. The shortcuts can be changed in Keyboard Shortcuts."
 msgstr ""
 
 #: src/pages/keyboard/keyboardpage.cpp
 msgid "Ctrl is the shortcut key and Alt switches windows. The shortcuts can be changed in Keyboard Shortcuts."
+msgstr ""
+
+#: src/pages/keyboard/keyboardpage.cpp
+msgid "Command is the shortcut key"
+msgstr ""
+
+#: src/pages/keyboard/keyboardpage.cpp
+msgid "Ctrl is the shortcut key"
+msgstr ""
+
+#: src/pages/keyboard/keyboardpage.cpp
+msgid "No keyboard service is running"
+msgstr ""
+
+#: src/pages/keyboard/keyboardpage.cpp
+msgid "Key repeat on"
+msgstr ""
+
+#: src/pages/keyboard/keyboardpage.cpp
+msgid "Key repeat off"
 msgstr ""
 
 #: src/pages/keyboard/layoutpage.cpp
@@ -1569,11 +1610,11 @@ msgid "Remove language"
 msgstr ""
 
 #: src/pages/mouse/mousepage.cpp
-msgid "Left hand"
+msgid "Pointer"
 msgstr ""
 
-#: src/pages/mouse/mousepage.cpp src/pages/touchpad/touchpadpage.cpp
-msgid "Natural scrolling"
+#: src/pages/mouse/mousepage.cpp
+msgid "Left hand"
 msgstr ""
 
 #: src/pages/mouse/mousepage.cpp
@@ -1585,7 +1626,52 @@ msgid "Pointer speed"
 msgstr ""
 
 #: src/pages/mouse/mousepage.cpp
+msgid "Scrolling"
+msgstr ""
+
+#: src/pages/mouse/mousepage.cpp src/pages/touchpad/touchpadpage.cpp
+msgid "Natural scrolling"
+msgstr ""
+
+#: src/pages/mouse/mousepage.cpp
+msgid "Locate"
+msgstr ""
+
+#: src/pages/mouse/mousepage.cpp
 msgid "Shake pointer to locate"
+msgstr ""
+
+#: src/pages/mouse/mousepage.cpp
+msgid "Shake the pointer quickly to make it grow and stand out on screen."
+msgstr ""
+
+#: src/pages/mouse/mousepage.cpp src/pages/touchpad/touchpadpage.cpp
+msgid "Pointer device"
+msgstr ""
+
+#: src/pages/mouse/mousepage.cpp
+msgid "Connected and ready to use"
+msgstr ""
+
+#: src/pages/mouse/mousepage.cpp
+msgid "No mouse is connected"
+msgstr ""
+
+#: src/pages/mouse/mousepage.cpp
+msgid "Right hand"
+msgstr ""
+
+#: src/pages/mouse/mousepage.cpp
+#, python-brace-format
+msgid "Speed {percent}%"
+msgstr ""
+
+#: src/pages/mouse/mousepage.cpp
+msgid "Acceleration on"
+msgstr ""
+
+#: src/pages/mouse/mousepage.cpp
+msgid "Acceleration off"
 msgstr ""
 
 #: src/pages/network/common/detailsdialog.cpp
@@ -2748,6 +2834,10 @@ msgid "Disable while typing"
 msgstr ""
 
 #: src/pages/touchpad/touchpadpage.cpp
+msgid "Gestures and scrolling"
+msgstr ""
+
+#: src/pages/touchpad/touchpadpage.cpp
 msgid "Tap to click"
 msgstr ""
 
@@ -2769,6 +2859,30 @@ msgstr ""
 
 #: src/pages/touchpad/touchpadpage.cpp
 msgid "Scroll speed"
+msgstr ""
+
+#: src/pages/touchpad/touchpadpage.cpp
+msgid "Tap and drag needs Tap to click. Secondary click is only shown on pads that support both click methods."
+msgstr ""
+
+#: src/pages/touchpad/touchpadpage.cpp
+msgid "Tap, drag and scroll with two or more fingers"
+msgstr ""
+
+#: src/pages/touchpad/touchpadpage.cpp
+msgid "Touchpad is turned off"
+msgstr ""
+
+#: src/pages/touchpad/touchpadpage.cpp
+msgid "No touchpad is connected"
+msgstr ""
+
+#: src/pages/touchpad/touchpadpage.cpp
+msgid "Tap to click off"
+msgstr ""
+
+#: src/pages/touchpad/touchpadpage.cpp
+msgid "Natural scrolling off"
 msgstr ""
 
 #: src/pages/touchscreen/touchscreenpage.cpp src/window/pagelist.cpp
@@ -3055,6 +3169,10 @@ msgid "Show all"
 msgstr ""
 
 #: src/pages/wallpaper/wallpaperpage.cpp
+msgid "Wallpapers"
+msgstr ""
+
+#: src/pages/wallpaper/wallpaperpage.cpp
 msgid "Your wallpapers"
 msgstr ""
 
@@ -3067,6 +3185,10 @@ msgid "Colors"
 msgstr ""
 
 #: src/pages/wallpaper/wallpaperpage.cpp
+msgid "Use a plain colour as the desktop background"
+msgstr ""
+
+#: src/pages/wallpaper/wallpaperpage.cpp
 msgid "Choose file…"
 msgstr ""
 
@@ -3075,8 +3197,43 @@ msgid "Choose folder…"
 msgstr ""
 
 #: src/pages/wallpaper/wallpaperpage.cpp
+msgid "Current background"
+msgstr ""
+
+#: src/pages/wallpaper/wallpaperpage.cpp
 msgid "Add Wallpaper Folder"
 msgstr ""
+
+#: src/pages/wallpaper/wallpaperpage.cpp
+msgid "No wallpaper selected"
+msgstr ""
+
+#: src/pages/wallpaper/wallpaperpage.cpp
+msgid "Shown on the desktop, the lock screen and the login window"
+msgstr ""
+
+#: src/pages/wallpaper/wallpaperpage.cpp
+msgid "Picture"
+msgstr ""
+
+#: src/pages/wallpaper/wallpaperpage.cpp
+msgid "Solid color"
+msgstr ""
+
+#: src/pages/wallpaper/wallpaperpage.cpp
+msgid "No color selected"
+msgstr ""
+
+#: src/pages/wallpaper/wallpaperpage.cpp
+msgid "Color"
+msgstr ""
+
+#: src/pages/wallpaper/wallpaperpage.cpp
+#, python-brace-format
+msgid "{n} wallpaper"
+msgid_plural "{n} wallpapers"
+msgstr[0] ""
+msgstr[1] ""
 
 #: src/widgets/searchfield.cpp src/window/sidebar.cpp
 msgid "Search"

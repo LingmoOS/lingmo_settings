@@ -1,3 +1,21 @@
+lingmo-settings (5.2.9+lingmo5u1) unstable; urgency=medium
+
+  * Enrich and refresh the Wallpaper, Display, Mouse, Keyboard and Touchpad
+    pages with the current card visual language while keeping the real
+    backends and behaviours. Wallpaper gains a current-background hero card
+    with a live picture or colour preview, file name, mode and wallpaper
+    count chips, a sectioned library card and a titled colour card. Display
+    gains a hero card with a live aspect-ratio and rotation preview, name,
+    enabled state and resolution/refresh/scale/primary chips, sectioned mode
+    and arrangement groups and monochrome tinted row icons. Mouse, Keyboard
+    and Touchpad gain hero cards with live painted device previews (primary
+    button side and scroll direction, Ctrl/Command key, touchpad state) and
+    state chips, sectioned cards and coloured leading row icons. Existing
+    service calls, test names and disabled states are preserved; UI tests,
+    Chinese translations, design notes and changelogs are updated.
+
+ -- Lingmo OS Team <team@lingmo.org>  Wed, 23 Dec 2026 11:50:00 +0800
+
 lingmo-settings (5.2.8+lingmo5u1) unstable; urgency=medium
 
   * Refresh the Appearance page around the current card visual language
