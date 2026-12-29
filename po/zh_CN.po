@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: lingmo-settings\n"
 "Report-Msgid-Bugs-To: https://github.com/LingmoOS\n"
-"POT-Creation-Date: 2026-12-29 11:31+0800\n"
+"POT-Creation-Date: 2026-12-29 12:12+0800\n"
 "PO-Revision-Date: 2026-12-23 03:06+0800\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -233,6 +233,11 @@ msgstr "硬件信息"
 msgid "More system information"
 msgstr "更多系统信息"
 
+#: src/pages/about/aboutpage.cpp src/pages/about/licensespage.cpp
+#: src/window/pagelist.cpp
+msgid "Open-Source Licenses"
+msgstr "开源许可"
+
 #: src/pages/about/aboutpage.cpp
 msgid "Copy System Information"
 msgstr "复制系统信息"
@@ -240,6 +245,38 @@ msgstr "复制系统信息"
 #: src/pages/about/aboutpage.cpp
 msgid "Copied"
 msgstr "已复制"
+
+#: src/pages/about/licensespage.cpp
+msgid "Lingmo"
+msgstr "Lingmo"
+
+#: src/pages/about/licensespage.cpp
+msgid "Desktop and applications"
+msgstr "桌面与应用程序"
+
+#: src/pages/about/licensespage.cpp
+msgid "Terminal and the icon theme are under the GNU General Public License 3.0."
+msgstr "终端与图标主题采用 GNU 通用公共许可证 3.0。"
+
+#: src/pages/about/licensespage.cpp
+msgid "Compositor"
+msgstr "合成器"
+
+#: src/pages/about/licensespage.cpp
+msgid "Wayland and window management, designed after Chromium's Exo and Ash"
+msgstr "Wayland 与窗口管理，参考 Chromium 的 Exo 与 Ash 设计"
+
+#: src/pages/about/licensespage.cpp
+msgid "Xwayland window manager and selection bridge, adapted from sommelier"
+msgstr "Xwayland 窗口管理器与选区桥接，改编自 sommelier"
+
+#: src/pages/about/licensespage.cpp
+msgid "Pointer acceleration curve"
+msgstr "指针加速曲线"
+
+#: src/pages/about/licensespage.cpp
+msgid "The source code of the pointer acceleration curve is available under the Apple Public Source License 2.0 at https://github.com/LingmoOS/lingmo-aurora."
+msgstr "指针加速曲线的源代码以 Apple Public Source License 2.0 提供，见 https://github.com/LingmoOS/lingmo-aurora。"
 
 #: src/pages/accounts/accountspage.cpp src/window/pagelist.cpp
 #: src/window/sidebar.cpp
@@ -545,6 +582,21 @@ msgstr "充电中"
 #: src/pages/battery/batterypage.cpp
 msgid "Show percentage in status bar"
 msgstr "在状态栏显示百分比"
+
+#. TRANSLATORS: the names of a computer's two batteries.
+#: src/pages/battery/batterypage.cpp
+msgid "Main"
+msgstr "主电池"
+
+#: src/pages/battery/batterypage.cpp
+msgid "Extra"
+msgstr "副电池"
+
+#. TRANSLATORS: the name of one of a computer's batteries, such as "Battery 3".
+#: src/pages/battery/batterypage.cpp
+#, python-brace-format
+msgid "Battery {n}"
+msgstr "电池 {n}"
 
 #: src/pages/battery/batterypage.cpp
 msgid "Excellent"
@@ -927,12 +979,24 @@ msgid "Email client"
 msgstr "邮件客户端"
 
 #: src/pages/defaultapps/defaultappspage.cpp
-msgid "Terminal"
-msgstr "终端"
+msgid "Text editor"
+msgstr "文本编辑器"
+
+#: src/pages/defaultapps/defaultappspage.cpp
+msgid "Music player"
+msgstr "音乐播放器"
 
 #: src/pages/defaultapps/defaultappspage.cpp
 msgid "Video player"
 msgstr "视频播放器"
+
+#: src/pages/defaultapps/defaultappspage.cpp
+msgid "Image viewer"
+msgstr "图像查看器"
+
+#: src/pages/defaultapps/defaultappspage.cpp
+msgid "Terminal"
+msgstr "终端"
 
 #: src/pages/defaultapps/defaultappspage.cpp src/pages/fonts/fontspage.cpp
 #: src/pages/hotcorners/hotcornerspage.cpp src/pages/keyboard/keyboardpage.cpp
@@ -3598,6 +3662,10 @@ msgstr "屏幕角落, 显示桌面, 显示所有窗口"
 #: src/window/pagelist.cpp
 msgid "hotkeys, key bindings"
 msgstr "热键, 按键绑定"
+
+#: src/window/pagelist.cpp
+msgid "license, copyright, source code, open source"
+msgstr "许可证, 版权, 源代码, 开源"
 
 #: src/window/settingswindow.cpp src/window/sidebar.cpp lingmo-settings.desktop
 msgid "Settings"

@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: lingmo-settings\n"
 "Report-Msgid-Bugs-To: https://github.com/LingmoOS\n"
-"POT-Creation-Date: 2026-12-29 11:31+0800\n"
+"POT-Creation-Date: 2026-12-29 12:12+0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -234,12 +234,49 @@ msgstr ""
 msgid "More system information"
 msgstr ""
 
+#: src/pages/about/aboutpage.cpp src/pages/about/licensespage.cpp
+#: src/window/pagelist.cpp
+msgid "Open-Source Licenses"
+msgstr ""
+
 #: src/pages/about/aboutpage.cpp
 msgid "Copy System Information"
 msgstr ""
 
 #: src/pages/about/aboutpage.cpp
 msgid "Copied"
+msgstr ""
+
+#: src/pages/about/licensespage.cpp
+msgid "Lingmo"
+msgstr ""
+
+#: src/pages/about/licensespage.cpp
+msgid "Desktop and applications"
+msgstr ""
+
+#: src/pages/about/licensespage.cpp
+msgid "Terminal and the icon theme are under the GNU General Public License 3.0."
+msgstr ""
+
+#: src/pages/about/licensespage.cpp
+msgid "Compositor"
+msgstr ""
+
+#: src/pages/about/licensespage.cpp
+msgid "Wayland and window management, designed after Chromium's Exo and Ash"
+msgstr ""
+
+#: src/pages/about/licensespage.cpp
+msgid "Xwayland window manager and selection bridge, adapted from sommelier"
+msgstr ""
+
+#: src/pages/about/licensespage.cpp
+msgid "Pointer acceleration curve"
+msgstr ""
+
+#: src/pages/about/licensespage.cpp
+msgid "The source code of the pointer acceleration curve is available under the Apple Public Source License 2.0 at https://github.com/LingmoOS/lingmo-aurora."
 msgstr ""
 
 #: src/pages/accounts/accountspage.cpp src/window/pagelist.cpp
@@ -545,6 +582,21 @@ msgstr ""
 
 #: src/pages/battery/batterypage.cpp
 msgid "Show percentage in status bar"
+msgstr ""
+
+#. TRANSLATORS: the names of a computer's two batteries.
+#: src/pages/battery/batterypage.cpp
+msgid "Main"
+msgstr ""
+
+#: src/pages/battery/batterypage.cpp
+msgid "Extra"
+msgstr ""
+
+#. TRANSLATORS: the name of one of a computer's batteries, such as "Battery 3".
+#: src/pages/battery/batterypage.cpp
+#, python-brace-format
+msgid "Battery {n}"
 msgstr ""
 
 #: src/pages/battery/batterypage.cpp
@@ -932,11 +984,23 @@ msgid "Email client"
 msgstr ""
 
 #: src/pages/defaultapps/defaultappspage.cpp
-msgid "Terminal"
+msgid "Text editor"
+msgstr ""
+
+#: src/pages/defaultapps/defaultappspage.cpp
+msgid "Music player"
 msgstr ""
 
 #: src/pages/defaultapps/defaultappspage.cpp
 msgid "Video player"
+msgstr ""
+
+#: src/pages/defaultapps/defaultappspage.cpp
+msgid "Image viewer"
+msgstr ""
+
+#: src/pages/defaultapps/defaultappspage.cpp
+msgid "Terminal"
 msgstr ""
 
 #: src/pages/defaultapps/defaultappspage.cpp src/pages/fonts/fontspage.cpp
@@ -3601,6 +3665,10 @@ msgstr ""
 
 #: src/window/pagelist.cpp
 msgid "hotkeys, key bindings"
+msgstr ""
+
+#: src/window/pagelist.cpp
+msgid "license, copyright, source code, open source"
 msgstr ""
 
 #: src/window/settingswindow.cpp src/window/sidebar.cpp lingmo-settings.desktop
